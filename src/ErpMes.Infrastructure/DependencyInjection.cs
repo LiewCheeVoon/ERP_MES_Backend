@@ -19,13 +19,19 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuditableEntityInterceptor>();
 
-        services.AddDbContext<ErpMesDbContext>((serviceProvider, options) =>
-        {
-            options
-                .UseSqlServer(connectionString)
-                .UseUpperSnakeCaseNamingConvention()
-                .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
-        });
+        services.AddDbContext<ErpMesDbContext>(
+            (serviceProvider, options) =>
+            {
+                options
+                    .UseSqlServer(connectionString)
+                    .UseUpperSnakeCaseNamingConvention()
+                    .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
+            },
+            contextLifetime: ServiceLifetime.Scoped,
+            // Keep scoped: the interceptor resolves the scoped ICurrentUserService. A singleton
+            // options lifetime would capture the first request's user for every later request.
+            optionsLifetime: ServiceLifetime.Scoped
+        );
 
         services.AddScoped<IErpMesDbContext>(serviceProvider =>
             serviceProvider.GetRequiredService<ErpMesDbContext>()

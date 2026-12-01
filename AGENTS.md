@@ -15,6 +15,7 @@
 
 ```powershell
 dotnet build
+dotnet test
 dotnet run --project src/ErpMes.API                     # default: http://localhost:5152 (Development)
 dotnet ef migrations add <Name> --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API
 dotnet ef database update --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API
@@ -47,8 +48,11 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 
 ## 5. Dependency Injection
 
-- Application services are auto-registered by Scrutor: implement `IScopedService` (plus its interface) in `ErpMes.Application` — no manual registration needed.
+- Application services are auto-registered by Scrutor with `.AsMatchingInterface()`: name the class `FooService` and its interface `IFooService`, and implement `IScopedService` — no manual registration needed. The marker itself is not published as a service.
 - Cross-cutting services (`ICurrentUserService`, `IPasswordHasher`, `IJwtTokenService`, `AuthSeeder`) are registered in `AddApplication` / `AddInfrastructure` / `AddAuthInfrastructure`.
+- All options are registered and validated in `ErpMes.API/Configuration/AuthOptionsRegistration.cs` (`AddAuthOptions`). Add new options and `ValidateOnStart` rules there.
+- `ErpMesDbContext` and `DbContextOptions<ErpMesDbContext>` must stay **scoped**: `AuditableEntityInterceptor` depends on the scoped `ICurrentUserService`. A singleton options lifetime would capture the first request's user.
+- `tests/ErpMes.DependencyInjection.Tests` validates the graph, lifetimes, and option rules. Run `dotnet test` after DI changes.
 
 ## 6. Authentication & Entitlements
 
@@ -57,7 +61,7 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 - **Storage:** refresh tokens are stored as SHA-256 hashes only (`ERP_REFRESH_TOKENS.TOKEN_HASH`), never plaintext.
 - **Authorization model:** `ApplicationModule` → `Entitlement` → `RoleEntitlement` → `AppRole` → `AppUserRole` → `AppUser`. Effective entitlements = union across a user's roles; they're emitted as `entitlement` claims in the JWT.
 - **Dynamic policies:** use `[HasEntitlement("erp.products.read")]` on controllers/actions. `EntitlementPolicyProvider` resolves the `Entitlement:<code>` prefix; no per-entitlement policy registration exists. Adding an entitlement is a DB row (admin API) + the attribute on the endpoint.
-- **Invariants:** entitlement and application codes are lowercase, hierarchical, and immutable after creation; disable via `IsActive=false`, soft-delete only. `erp.entitlements.manage` cannot be deleted/disabled or removed from the `Admin` role. Role-entitlement changes revoke affected users' refresh tokens (takes effect on next refresh).
+- **Invariants:** entitlement and application codes are lowercase, hierarchical, and immutable after creation; disable via `IsActive=false`, soft-delete only. `erp.entitlements.manage` cannot be deleted/disabled or removed from the `Admin` role. Role-entitlement changes revoke affected users' sessions and refresh tokens (takes effect on next refresh).
 - Custom exceptions (`NotFoundException`, `ConflictException`, `ValidationException`, `UnauthorizedException`) map to RFC 7807 `ProblemDetails` in `GlobalExceptionHandler` — add a mapping when adding a new exception.
 
 ## 7. API & React Integration

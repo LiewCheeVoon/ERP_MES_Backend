@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using ErpMes.API.Authorization;
 using ErpMes.API.Common;
 using ErpMes.API.Common.ExceptionHandling;
+using ErpMes.API.Configuration;
 using ErpMes.Application;
 using ErpMes.Application.Auth.Options;
 using ErpMes.Application.Common.Interfaces;
@@ -37,28 +38,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddAuthInfrastructure();
 
-builder
-    .Services.AddOptions<JwtOptions>()
-    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName));
-builder
-    .Services.AddOptions<AuthOptions>()
-    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
-    .Validate(
-        options => options.SessionLifetimeMinutes > 0,
-        "Auth:SessionLifetimeMinutes must be greater than zero."
-    )
-    .Validate(
-        options => options.AccessTokenMinutes > 0,
-        "Auth:AccessTokenMinutes must be greater than zero."
-    )
-    .Validate(
-        options => options.RefreshTokenDays > 0,
-        "Auth:RefreshTokenDays must be greater than zero."
-    )
-    .ValidateOnStart();
-builder
-    .Services.AddOptions<SeedOptions>()
-    .Bind(builder.Configuration.GetSection(SeedOptions.SectionName));
+builder.Services.AddAuthOptions(builder.Configuration);
 
 var jwtOptions =
     builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()

@@ -96,6 +96,7 @@ Maintenance endpoints under `/api/admin` manage applications, entitlements, and 
 | Task | Command |
 | --- | --- |
 | Build | `dotnet build` |
+| Test | `dotnet test` |
 | Run API | `dotnet run --project src/ErpMes.API` |
 | Add migration | `dotnet ef migrations add <Name> --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API` |
 | Update database | `dotnet ef database update --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API` |

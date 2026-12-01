@@ -11,7 +11,7 @@ public static class DependencyInjection
         services.Scan(scan =>
             scan.FromAssemblyOf<IScopedService>()
                 .AddClasses(classes => classes.AssignableTo<IScopedService>())
-                .AsImplementedInterfaces()
+                .AsMatchingInterface()
                 .WithScopedLifetime());
 
         return services;
