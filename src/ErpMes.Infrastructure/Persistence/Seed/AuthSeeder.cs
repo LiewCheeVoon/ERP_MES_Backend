@@ -28,6 +28,8 @@ public sealed class AuthSeeder(
         ("erp", Entitlements.ManageEntitlements, "Manage entitlements"),
         ("erp", Entitlements.ProductsRead, "Read products"),
         ("erp", Entitlements.ProductsWrite, "Manage products"),
+        ("erp", Entitlements.CustomersRead, "Read customers"),
+        ("erp", Entitlements.CustomersWrite, "Manage customers"),
         ("mes", Entitlements.WorkOrdersRead, "Read work orders"),
         ("mes", Entitlements.WorkOrdersWrite, "Manage work orders"),
         ("mes", Entitlements.WorkOrdersRelease, "Release work orders"),
@@ -43,6 +45,8 @@ public sealed class AuthSeeder(
                 Entitlements.ManageEntitlements,
                 Entitlements.ProductsRead,
                 Entitlements.ProductsWrite,
+                Entitlements.CustomersRead,
+                Entitlements.CustomersWrite,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
@@ -55,6 +59,8 @@ public sealed class AuthSeeder(
             {
                 Entitlements.ProductsRead,
                 Entitlements.ProductsWrite,
+                Entitlements.CustomersRead,
+                Entitlements.CustomersWrite,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
@@ -66,6 +72,7 @@ public sealed class AuthSeeder(
             new[]
             {
                 Entitlements.ProductsRead,
+                Entitlements.CustomersRead,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
             }
@@ -73,12 +80,22 @@ public sealed class AuthSeeder(
         (
             Roles.Quality,
             "Reviews products and work order quality.",
-            new[] { Entitlements.ProductsRead, Entitlements.WorkOrdersRead }
+            new[]
+            {
+                Entitlements.ProductsRead,
+                Entitlements.CustomersRead,
+                Entitlements.WorkOrdersRead,
+            }
         ),
         (
             Roles.Viewer,
             "Read-only access.",
-            new[] { Entitlements.ProductsRead, Entitlements.WorkOrdersRead }
+            new[]
+            {
+                Entitlements.ProductsRead,
+                Entitlements.CustomersRead,
+                Entitlements.WorkOrdersRead,
+            }
         ),
     };
 

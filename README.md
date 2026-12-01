@@ -65,7 +65,7 @@ See [AGENTS.md](AGENTS.md) for project conventions (naming, soft delete, entitle
    - Swagger: <http://localhost:5152/swagger>
    - Health: <http://localhost:5152/health>
 
-In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`.
+In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`) when the customer table is empty.
 
 ## Authentication
 
@@ -91,6 +91,27 @@ Users receive roles; roles receive entitlements such as `erp.products.read`. End
 
 Maintenance endpoints under `/api/admin` manage applications, entitlements, and role assignments. Entitlement codes are immutable after creation; disable via `IsActive = false` instead of deleting.
 
+## Customer module
+
+Manages customer accounts with billing profile, sales terms, contacts, and branches.
+
+| Endpoint | Entitlement | Purpose |
+| --- | --- | --- |
+| `GET /api/customers?search=&status=&page=1&pageSize=10` | `erp.customers.read` | Paged list; search matches code, name, email, industry, and city |
+| `GET /api/customers/{id}` | `erp.customers.read` | Customer with contacts and branches |
+| `POST /api/customers` | `erp.customers.write` | Create; returns `201` and a `Location` header |
+| `PUT /api/customers/{id}` | `erp.customers.write` | Update the customer with its contacts and branches |
+| `POST /api/customers/{id}/suspend` | `erp.customers.write` | Set status to `Suspended` |
+| `POST /api/customers/{id}/activate` | `erp.customers.write` | Set status to `Active` |
+| `DELETE /api/customers/{id}` | `erp.customers.write` | Soft delete; the code can be reused |
+
+- Tables: `ERP_CUSTOMERS`, `ERP_CUSTOMER_CONTACTS`, `ERP_CUSTOMER_BRANCHES`.
+- Customer codes are trimmed, upper-cased, and unique among non-deleted rows (`409` on duplicates).
+- Page size defaults to 10 and is capped at 100. Status is serialized as `Active` or `Suspended`.
+- Contacts and branches are written with the customer as one aggregate: rows with an `id` are updated, rows without one are added, and omitted rows are soft-deleted.
+- Validation rejects malformed emails, invalid pay terms, pay methods, punctuality values, and negative credit amounts.
+- `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
+
 ## Tests
 
 The suite uses xUnit:
@@ -98,8 +119,8 @@ The suite uses xUnit:
 | Project | Coverage |
 | --- | --- |
 | `tests/ErpMes.DependencyInjection.Tests` | Service graph, lifetimes, option validation (no database) |
-| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, sessions, entitlements |
-| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, 401/403, admin guardrails |
+| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, sessions, entitlements |
+| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, 401/403, admin guardrails |
 
 Database-backed tests create a unique `ErpMesTests_{guid}` database on the local default SQL Server instance `(local)` and drop it afterwards. The configured login must be able to create and drop databases. To use another server, set:
 

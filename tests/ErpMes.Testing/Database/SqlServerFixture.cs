@@ -1,5 +1,6 @@
 using ErpMes.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Respawn;
 using Respawn.Graph;
 using Xunit;
@@ -24,7 +25,8 @@ public sealed class SqlServerFixture : IAsyncLifetime
         _connectionString
         ?? throw new InvalidOperationException("The SQL Server test fixture is not initialized.");
 
-    public ErpMesDbContext CreateContext() => DatabaseFactory.CreateContext(ConnectionString);
+    public ErpMesDbContext CreateContext(SaveChangesInterceptor? interceptor = null) =>
+        DatabaseFactory.CreateContext(ConnectionString, interceptor);
 
     public async Task InitializeAsync()
     {

@@ -151,6 +151,9 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     var seeder = scope.ServiceProvider.GetRequiredService<AuthSeeder>();
     await seeder.SeedAsync();
+
+    var customerSeeder = scope.ServiceProvider.GetRequiredService<CustomerSeeder>();
+    await customerSeeder.SeedAsync();
 }
 
 app.UseExceptionHandler();

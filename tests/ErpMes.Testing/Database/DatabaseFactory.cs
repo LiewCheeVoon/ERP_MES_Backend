@@ -1,18 +1,26 @@
 using ErpMes.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace ErpMes.Testing.Database;
 
 public static class DatabaseFactory
 {
-    public static ErpMesDbContext CreateContext(string connectionString)
+    public static ErpMesDbContext CreateContext(
+        string connectionString,
+        SaveChangesInterceptor? interceptor = null
+    )
     {
-        var options = new DbContextOptionsBuilder<ErpMesDbContext>()
+        var builder = new DbContextOptionsBuilder<ErpMesDbContext>()
             .UseSqlServer(connectionString)
-            .UseUpperSnakeCaseNamingConvention()
-            .Options;
+            .UseUpperSnakeCaseNamingConvention();
 
-        return new ErpMesDbContext(options);
+        if (interceptor is not null)
+        {
+            builder.AddInterceptors(interceptor);
+        }
+
+        return new ErpMesDbContext(builder.Options);
     }
 
     public static async Task MigrateAsync(

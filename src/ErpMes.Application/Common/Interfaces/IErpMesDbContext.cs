@@ -1,5 +1,6 @@
 using ErpMes.Domain.Auth;
 using ErpMes.Domain.Authorization;
+using ErpMes.Domain.Erp.Customers;
 using Microsoft.EntityFrameworkCore;
 
 namespace ErpMes.Application.Common.Interfaces;
@@ -15,6 +16,10 @@ public interface IErpMesDbContext
     DbSet<ApplicationModule> Applications { get; }
     DbSet<Entitlement> Entitlements { get; }
     DbSet<RoleEntitlement> RoleEntitlements { get; }
+
+    DbSet<Customer> Customers { get; }
+    DbSet<CustomerContact> CustomerContacts { get; }
+    DbSet<CustomerBranch> CustomerBranches { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

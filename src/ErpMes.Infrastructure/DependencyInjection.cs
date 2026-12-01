@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<AuthSeeder>();
+        services.AddScoped<CustomerSeeder>();
 
         return services;
     }

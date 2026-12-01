@@ -3,6 +3,7 @@ using ErpMes.Application.Common.Interfaces;
 using ErpMes.Domain.Auth;
 using ErpMes.Domain.Authorization;
 using ErpMes.Domain.Common;
+using ErpMes.Domain.Erp.Customers;
 using Microsoft.EntityFrameworkCore;
 
 namespace ErpMes.Infrastructure.Persistence;
@@ -19,6 +20,10 @@ public class ErpMesDbContext(DbContextOptions<ErpMesDbContext> options)
     public DbSet<ApplicationModule> Applications => Set<ApplicationModule>();
     public DbSet<Entitlement> Entitlements => Set<Entitlement>();
     public DbSet<RoleEntitlement> RoleEntitlements => Set<RoleEntitlement>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+    public DbSet<CustomerContact> CustomerContacts => Set<CustomerContact>();
+    public DbSet<CustomerBranch> CustomerBranches => Set<CustomerBranch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
