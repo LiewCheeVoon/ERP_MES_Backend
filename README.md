@@ -1,0 +1,102 @@
+# ErpMes Backend
+
+Backend API for an ERP + MES platform: ASP.NET Core Web API on .NET 10, EF Core 10, and SQL Server, organized as a 4-project Clean Architecture solution.
+
+## Stack
+
+| Area | Choice |
+| --- | --- |
+| Runtime | .NET 10 / C# 14 |
+| API | ASP.NET Core Web API |
+| Data | EF Core 10 + SQL Server |
+| Auth | JWT access token + HttpOnly refresh cookie |
+| Authorization | Roles + data-driven entitlements |
+| Docs | Swagger / OpenAPI (Development) |
+
+## Repository layout
+
+```
+src/
+  ErpMes.Domain/          entities, BaseAuditableEntity
+  ErpMes.Application/     use cases, DTOs, interfaces, options
+  ErpMes.Infrastructure/  EF Core context, configurations, migrations, seeding, security services
+  ErpMes.API/             controllers, authentication/authorization wiring, Program.cs
+```
+
+See [AGENTS.md](AGENTS.md) for project conventions (naming, soft delete, entitlements, DI, commands).
+
+## Prerequisites
+
+- .NET 10 SDK
+- SQL Server reachable through the local default instance `(local)` (`.\SQLEXPRESS` is not assumed)
+- `dotnet-ef` 10.0.x
+
+## Getting started
+
+1. Restore and build:
+
+   ```powershell
+   dotnet build
+   ```
+
+2. Configure secrets for the API project:
+
+   ```powershell
+   dotnet user-secrets init --project src/ErpMes.API
+   dotnet user-secrets set "Jwt:SigningKey" "<random 32+ byte key>" --project src/ErpMes.API
+   dotnet user-secrets set "Seed:AdminPassword" "<strong dev password>" --project src/ErpMes.API
+   ```
+
+   The API fails fast if `Jwt:SigningKey` is missing. If `Seed:AdminPassword` is unset, roles and entitlements are still seeded but no admin user is created.
+
+3. Apply migrations:
+
+   ```powershell
+   dotnet ef database update --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API
+   ```
+
+4. Run the API:
+
+   ```powershell
+   dotnet run --project src/ErpMes.API
+   ```
+
+   - API: <http://localhost:5152>
+   - Swagger: <http://localhost:5152/swagger>
+   - Health: <http://localhost:5152/health>
+
+In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`.
+
+## Authentication
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/auth/login` | Returns an access token and sets the refresh cookie |
+| `POST /api/auth/refresh` | Rotates the refresh token and returns a new access token |
+| `POST /api/auth/logout` | Revokes the refresh token and clears the cookie |
+| `GET /api/auth/me` | Returns the current user with roles and effective entitlements |
+
+Access tokens live 15 minutes. Refresh tokens live 7 days, rotate on use, and are stored as hashes only.
+
+## Authorization
+
+Users receive roles; roles receive entitlements such as `erp.products.read`. Endpoints declare requirements with:
+
+```csharp
+[HasEntitlement("erp.products.read")]
+```
+
+Maintenance endpoints under `/api/admin` manage applications, entitlements, and role assignments. Entitlement codes are immutable after creation; disable via `IsActive = false` instead of deleting.
+
+## Common commands
+
+| Task | Command |
+| --- | --- |
+| Build | `dotnet build` |
+| Run API | `dotnet run --project src/ErpMes.API` |
+| Add migration | `dotnet ef migrations add <Name> --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API` |
+| Update database | `dotnet ef database update --project src/ErpMes.Infrastructure --startup-project src/ErpMes.API` |
+
+## Frontend
+
+The React SPA runs on `http://localhost:5173`. CORS policy `AllowReactDev` allows that origin with credentials.

@@ -1,0 +1,653 @@
+using System.Text.RegularExpressions;
+using ErpMes.Application.Authorization.Models;
+using ErpMes.Application.Common.Abstractions;
+using ErpMes.Application.Common.Exceptions;
+using ErpMes.Application.Common.Interfaces;
+using ErpMes.Domain.Authorization;
+using Microsoft.EntityFrameworkCore;
+
+namespace ErpMes.Application.Authorization;
+
+public sealed class AuthorizationAdminService(
+    IErpMesDbContext context,
+    TimeProvider timeProvider
+) : IAuthorizationAdminService, IScopedService
+{
+    private const string ManageCode = Entitlements.ManageEntitlements;
+
+    private static readonly string AdminRoleName = Roles.Admin.ToUpperInvariant();
+
+    private static readonly Regex ApplicationCodePattern = new(
+        "^[a-z][a-z0-9]*$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
+    private static readonly Regex EntitlementCodePattern = new(
+        "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant
+    );
+
+    public async Task<IReadOnlyList<ApplicationDto>> GetApplicationsAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .Applications.AsNoTracking()
+            .OrderBy(a => a.Code)
+            .Select(a => new ApplicationDto(a.Id, a.Code, a.Name, a.Description, a.IsActive))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<ApplicationDto> CreateApplicationAsync(
+        CreateApplicationRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var code = NormalizeApplicationCode(request.Code);
+        var name = RequireName(request.Name, "Application name");
+
+        var exists = await context.Applications.AnyAsync(
+            a => a.Code == code,
+            cancellationToken
+        );
+
+        if (exists)
+        {
+            throw new ConflictException($"Application '{code}' already exists.");
+        }
+
+        var application = new ApplicationModule
+        {
+            Code = code,
+            Name = name,
+            Description = NormalizeDescription(request.Description),
+            IsActive = true,
+        };
+
+        context.Applications.Add(application);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return Map(application);
+    }
+
+    public async Task<ApplicationDto> UpdateApplicationAsync(
+        int id,
+        UpdateApplicationRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var application =
+            await context.Applications.FirstOrDefaultAsync(a => a.Id == id, cancellationToken)
+            ?? throw new NotFoundException($"Application {id} was not found.");
+
+        var wasActive = application.IsActive;
+
+        application.Name = RequireName(request.Name, "Application name");
+        application.Description = NormalizeDescription(request.Description);
+        application.IsActive = request.IsActive;
+
+        if (wasActive && !request.IsActive)
+        {
+            await RevokeTokensForApplicationAsync(
+                application.Id,
+                "Application disabled.",
+                cancellationToken
+            );
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return Map(application);
+    }
+
+    public async Task DeleteApplicationAsync(
+        int id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var application =
+            await context.Applications.FirstOrDefaultAsync(a => a.Id == id, cancellationToken)
+            ?? throw new NotFoundException($"Application {id} was not found.");
+
+        var hasEntitlements = await context.Entitlements.AnyAsync(
+            e => e.ApplicationModuleId == id,
+            cancellationToken
+        );
+
+        if (hasEntitlements)
+        {
+            throw new ConflictException(
+                "The application cannot be deleted while it still has entitlements."
+            );
+        }
+
+        context.Applications.Remove(application);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<EntitlementDto>> GetEntitlementsAsync(
+        int? applicationModuleId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var query = context.Entitlements.AsNoTracking();
+
+        if (applicationModuleId is { } id)
+        {
+            query = query.Where(e => e.ApplicationModuleId == id);
+        }
+
+        return await query
+            .OrderBy(e => e.Code)
+            .Select(e => new EntitlementDto(
+                e.Id,
+                e.ApplicationModuleId,
+                e.Code,
+                e.Name,
+                e.Description,
+                e.IsActive
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<EntitlementDto> CreateEntitlementAsync(
+        CreateEntitlementRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var application =
+            await context.Applications.FirstOrDefaultAsync(
+                a => a.Id == request.ApplicationModuleId,
+                cancellationToken
+            )
+            ?? throw new NotFoundException(
+                $"Application {request.ApplicationModuleId} was not found."
+            );
+
+        var code = NormalizeEntitlementCode(request.Code, application.Code);
+        var name = RequireName(request.Name, "Entitlement name");
+
+        var exists = await context.Entitlements.AnyAsync(e => e.Code == code, cancellationToken);
+
+        if (exists)
+        {
+            throw new ConflictException($"Entitlement '{code}' already exists.");
+        }
+
+        var entitlement = new Entitlement
+        {
+            ApplicationModuleId = application.Id,
+            Code = code,
+            Name = name,
+            Description = NormalizeDescription(request.Description),
+            IsActive = true,
+        };
+
+        context.Entitlements.Add(entitlement);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return Map(entitlement);
+    }
+
+    public async Task<EntitlementDto> UpdateEntitlementAsync(
+        int id,
+        UpdateEntitlementRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var entitlement =
+            await context.Entitlements.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
+            ?? throw new NotFoundException($"Entitlement {id} was not found.");
+
+        if (entitlement.Code == ManageCode && !request.IsActive)
+        {
+            throw new ValidationException("The core entitlement cannot be disabled.");
+        }
+
+        var wasActive = entitlement.IsActive;
+
+        entitlement.Name = RequireName(request.Name, "Entitlement name");
+        entitlement.Description = NormalizeDescription(request.Description);
+        entitlement.IsActive = request.IsActive;
+
+        if (wasActive && !request.IsActive)
+        {
+            await RevokeTokensForEntitlementAsync(
+                entitlement.Id,
+                "Entitlement disabled.",
+                cancellationToken
+            );
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return Map(entitlement);
+    }
+
+    public async Task DeleteEntitlementAsync(
+        int id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var entitlement =
+            await context.Entitlements.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
+            ?? throw new NotFoundException($"Entitlement {id} was not found.");
+
+        if (entitlement.Code == ManageCode)
+        {
+            throw new ValidationException("The core entitlement cannot be deleted.");
+        }
+
+        await RevokeTokensForEntitlementAsync(
+            entitlement.Id,
+            "Entitlement removed.",
+            cancellationToken
+        );
+
+        var assignments = await context
+            .RoleEntitlements.Where(re => re.EntitlementId == id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var assignment in assignments)
+        {
+            context.RoleEntitlements.Remove(assignment);
+        }
+
+        context.Entitlements.Remove(entitlement);
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RoleDto>> GetRolesAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        return await context
+            .Roles.AsNoTracking()
+            .OrderBy(r => r.Name)
+            .Select(r => new RoleDto(
+                r.Id,
+                r.Name,
+                r.Description,
+                r.UserRoles.Count,
+                r.RoleEntitlements.Count
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<RoleEntitlementsDto> GetRoleEntitlementsAsync(
+        int roleId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context
+                .Roles.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        var entitlements = await context
+            .RoleEntitlements.AsNoTracking()
+            .Where(re => re.RoleId == roleId)
+            .OrderBy(re => re.Entitlement.Code)
+            .Select(re => new EntitlementDto(
+                re.Entitlement.Id,
+                re.Entitlement.ApplicationModuleId,
+                re.Entitlement.Code,
+                re.Entitlement.Name,
+                re.Entitlement.Description,
+                re.Entitlement.IsActive
+            ))
+            .ToListAsync(cancellationToken);
+
+        return new RoleEntitlementsDto(role.Id, role.Name, entitlements);
+    }
+
+    public async Task<RoleEntitlementsDto> ReplaceRoleEntitlementsAsync(
+        int roleId,
+        UpdateRoleEntitlementsRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        var desiredIds = request.EntitlementIds.Distinct().ToList();
+
+        var entitlements = await context
+            .Entitlements.Where(e => desiredIds.Contains(e.Id))
+            .ToListAsync(cancellationToken);
+
+        if (entitlements.Count != desiredIds.Count)
+        {
+            throw new ValidationException("One or more entitlements were not found.");
+        }
+
+        await EnsureAdminKeepsManageAsync(role, desiredIds, cancellationToken);
+
+        var current = await context
+            .RoleEntitlements.Where(re => re.RoleId == roleId)
+            .ToListAsync(cancellationToken);
+
+        var currentIds = current.Select(re => re.EntitlementId).ToHashSet();
+
+        var toAdd = desiredIds.Where(id => !currentIds.Contains(id)).ToList();
+        var toRemove = current.Where(re => !desiredIds.Contains(re.EntitlementId)).ToList();
+
+        if (toAdd.Count == 0 && toRemove.Count == 0)
+        {
+            return await GetRoleEntitlementsAsync(roleId, cancellationToken);
+        }
+
+        foreach (var assignment in toRemove)
+        {
+            context.RoleEntitlements.Remove(assignment);
+        }
+
+        foreach (var entitlementId in toAdd)
+        {
+            context.RoleEntitlements.Add(
+                new RoleEntitlement { RoleId = roleId, EntitlementId = entitlementId }
+            );
+        }
+
+        await RevokeTokensForRoleAsync(
+            roleId,
+            "Role entitlements changed.",
+            cancellationToken
+        );
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetRoleEntitlementsAsync(roleId, cancellationToken);
+    }
+
+    public async Task<RoleEntitlementsDto> AddRoleEntitlementAsync(
+        int roleId,
+        int entitlementId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        _ =
+            await context.Entitlements.FirstOrDefaultAsync(
+                e => e.Id == entitlementId,
+                cancellationToken
+            )
+            ?? throw new NotFoundException($"Entitlement {entitlementId} was not found.");
+
+        var existing = await context
+            .RoleEntitlements.FirstOrDefaultAsync(
+                re => re.RoleId == roleId && re.EntitlementId == entitlementId,
+                cancellationToken
+            );
+
+        if (existing is not null)
+        {
+            return await GetRoleEntitlementsAsync(role.Id, cancellationToken);
+        }
+
+        context.RoleEntitlements.Add(
+            new RoleEntitlement { RoleId = roleId, EntitlementId = entitlementId }
+        );
+
+        await RevokeTokensForRoleAsync(
+            roleId,
+            "Role entitlements changed.",
+            cancellationToken
+        );
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetRoleEntitlementsAsync(roleId, cancellationToken);
+    }
+
+    public async Task<RoleEntitlementsDto> RemoveRoleEntitlementAsync(
+        int roleId,
+        int entitlementId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        var entitlement =
+            await context.Entitlements.FirstOrDefaultAsync(
+                e => e.Id == entitlementId,
+                cancellationToken
+            )
+            ?? throw new NotFoundException($"Entitlement {entitlementId} was not found.");
+
+        if (role.NormalizedName == AdminRoleName && entitlement.Code == ManageCode)
+        {
+            throw new ValidationException(
+                "The core entitlement cannot be removed from the Admin role."
+            );
+        }
+
+        var assignment = await context
+            .RoleEntitlements.FirstOrDefaultAsync(
+                re => re.RoleId == roleId && re.EntitlementId == entitlementId,
+                cancellationToken
+            )
+            ?? throw new NotFoundException("The role does not have this entitlement.");
+
+        context.RoleEntitlements.Remove(assignment);
+
+        await RevokeTokensForRoleAsync(
+            roleId,
+            "Role entitlements changed.",
+            cancellationToken
+        );
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetRoleEntitlementsAsync(roleId, cancellationToken);
+    }
+
+    private async Task EnsureAdminKeepsManageAsync(
+        ErpMes.Domain.Auth.AppRole role,
+        IReadOnlyCollection<int> desiredIds,
+        CancellationToken cancellationToken
+    )
+    {
+        if (role.NormalizedName != AdminRoleName)
+        {
+            return;
+        }
+
+        var manageId = await context
+            .Entitlements.Where(e => e.Code == ManageCode)
+            .Select(e => (int?)e.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (manageId is null || !desiredIds.Contains(manageId.Value))
+        {
+            throw new ValidationException(
+                "The core entitlement cannot be removed from the Admin role."
+            );
+        }
+    }
+
+    private async Task RevokeTokensForRoleAsync(
+        int roleId,
+        string reason,
+        CancellationToken cancellationToken
+    )
+    {
+        var userIds = await context
+            .UserRoles.Where(ur => ur.RoleId == roleId)
+            .Select(ur => ur.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+    }
+
+    private async Task RevokeTokensForApplicationAsync(
+        int applicationModuleId,
+        string reason,
+        CancellationToken cancellationToken
+    )
+    {
+        var userIds = await context
+            .UserRoles.Where(ur =>
+                ur.Role.RoleEntitlements.Any(re =>
+                    re.Entitlement.ApplicationModuleId == applicationModuleId
+                )
+            )
+            .Select(ur => ur.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+    }
+
+    private async Task RevokeTokensForEntitlementAsync(
+        int entitlementId,
+        string reason,
+        CancellationToken cancellationToken
+    )
+    {
+        var userIds = await context
+            .UserRoles.Where(ur =>
+                ur.Role.RoleEntitlements.Any(re => re.EntitlementId == entitlementId)
+            )
+            .Select(ur => ur.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+    }
+
+    private async Task RevokeTokensForUsersAsync(
+        List<int> userIds,
+        string reason,
+        CancellationToken cancellationToken
+    )
+    {
+        if (userIds.Count == 0)
+        {
+            return;
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        var tokens = await context
+            .RefreshTokens.Where(t => userIds.Contains(t.UserId) && t.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in tokens)
+        {
+            token.RevokedAtUtc = now;
+            token.RevocationReason = reason;
+        }
+    }
+
+    private static ApplicationDto Map(ApplicationModule application) =>
+        new(application.Id, application.Code, application.Name, application.Description, application.IsActive);
+
+    private static EntitlementDto Map(Entitlement entitlement) =>
+        new(
+            entitlement.Id,
+            entitlement.ApplicationModuleId,
+            entitlement.Code,
+            entitlement.Name,
+            entitlement.Description,
+            entitlement.IsActive
+        );
+
+    private static string NormalizeApplicationCode(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw new ValidationException("Application code is required.");
+        }
+
+        var normalized = code.Trim().ToLowerInvariant();
+
+        if (!ApplicationCodePattern.IsMatch(normalized))
+        {
+            throw new ValidationException(
+                "Application code must be lowercase letters and digits, starting with a letter."
+            );
+        }
+
+        if (normalized.Length > 50)
+        {
+            throw new ValidationException("Application code cannot exceed 50 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string NormalizeEntitlementCode(string code, string applicationCode)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            throw new ValidationException("Entitlement code is required.");
+        }
+
+        var normalized = code.Trim().ToLowerInvariant();
+
+        if (!EntitlementCodePattern.IsMatch(normalized))
+        {
+            throw new ValidationException(
+                "Entitlement code must be hierarchical lowercase segments separated by dots."
+            );
+        }
+
+        if (!normalized.StartsWith(applicationCode + ".", StringComparison.Ordinal))
+        {
+            throw new ValidationException(
+                $"Entitlement code must start with '{applicationCode}.'."
+            );
+        }
+
+        if (normalized.Length > 200)
+        {
+            throw new ValidationException("Entitlement code cannot exceed 200 characters.");
+        }
+
+        return normalized;
+    }
+
+    private static string RequireName(string name, string label)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ValidationException($"{label} is required.");
+        }
+
+        var trimmed = name.Trim();
+
+        if (trimmed.Length > 200)
+        {
+            throw new ValidationException($"{label} cannot exceed 200 characters.");
+        }
+
+        return trimmed;
+    }
+
+    private static string? NormalizeDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+
+        var trimmed = description.Trim();
+
+        if (trimmed.Length > 1000)
+        {
+            throw new ValidationException("Description cannot exceed 1000 characters.");
+        }
+
+        return trimmed;
+    }
+}

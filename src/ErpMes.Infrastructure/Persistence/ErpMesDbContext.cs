@@ -1,0 +1,53 @@
+﻿using System.Linq.Expressions;
+using ErpMes.Application.Common.Interfaces;
+using ErpMes.Domain.Auth;
+using ErpMes.Domain.Authorization;
+using ErpMes.Domain.Common;
+using Microsoft.EntityFrameworkCore;
+
+namespace ErpMes.Infrastructure.Persistence;
+
+public class ErpMesDbContext(DbContextOptions<ErpMesDbContext> options)
+    : DbContext(options), IErpMesDbContext
+{
+    public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AppRole> Roles => Set<AppRole>();
+    public DbSet<AppUserRole> UserRoles => Set<AppUserRole>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<ApplicationModule> Applications => Set<ApplicationModule>();
+    public DbSet<Entitlement> Entitlements => Set<Entitlement>();
+    public DbSet<RoleEntitlement> RoleEntitlements => Set<RoleEntitlement>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ErpMesDbContext).Assembly);
+
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            // Apply the soft-delete filter to every auditable entity.
+            if (typeof(BaseAuditableEntity).IsAssignableFrom(entityType.ClrType))
+            {
+                var parameter = Expression.Parameter(entityType.ClrType, "e");
+                var property = Expression.Property(
+                    parameter,
+                    nameof(BaseAuditableEntity.IsDeleted)
+                );
+                var filter = Expression.Lambda(
+                    Expression.Equal(property, Expression.Constant(false)),
+                    parameter
+                );
+
+                modelBuilder.Entity(entityType.ClrType).HasQueryFilter(filter);
+            }
+
+            // Never allow SQL Server cascade hard-deletes.
+            foreach (var foreignKey in entityType.GetForeignKeys())
+            {
+                foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
+            }
+        }
+    }
+}

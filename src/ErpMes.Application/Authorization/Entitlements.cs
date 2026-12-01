@@ -1,0 +1,17 @@
+namespace ErpMes.Application.Authorization;
+
+/// <summary>
+/// Well-known entitlement codes. New entitlements can be added at runtime through the
+/// maintenance API; these constants exist for endpoints and seeding.
+/// </summary>
+public static class Entitlements
+{
+    public const string ManageEntitlements = "erp.entitlements.manage";
+
+    public const string ProductsRead = "erp.products.read";
+    public const string ProductsWrite = "erp.products.write";
+
+    public const string WorkOrdersRead = "mes.workorders.read";
+    public const string WorkOrdersWrite = "mes.workorders.write";
+    public const string WorkOrdersRelease = "mes.workorders.release";
+}

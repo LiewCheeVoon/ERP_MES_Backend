@@ -1,0 +1,45 @@
+using ErpMes.Application.Auth;
+using ErpMes.Application.Common.Interfaces;
+using ErpMes.Infrastructure.Persistence;
+using ErpMes.Infrastructure.Persistence.Interceptors;
+using ErpMes.Infrastructure.Persistence.Seed;
+using ErpMes.Infrastructure.Security;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace ErpMes.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        string connectionString
+    )
+    {
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<AuditableEntityInterceptor>();
+
+        services.AddDbContext<ErpMesDbContext>((serviceProvider, options) =>
+        {
+            options
+                .UseSqlServer(connectionString)
+                .UseUpperSnakeCaseNamingConvention()
+                .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
+        });
+
+        services.AddScoped<IErpMesDbContext>(serviceProvider =>
+            serviceProvider.GetRequiredService<ErpMesDbContext>()
+        );
+
+        return services;
+    }
+
+    public static IServiceCollection AddAuthInfrastructure(this IServiceCollection services)
+    {
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<AuthSeeder>();
+
+        return services;
+    }
+}

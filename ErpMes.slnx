@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ErpMes.API/ErpMes.API.csproj" />
+    <Project Path="src/ErpMes.Application/ErpMes.Application.csproj" />
+    <Project Path="src/ErpMes.Domain/ErpMes.Domain.csproj" />
+    <Project Path="src/ErpMes.Infrastructure/ErpMes.Infrastructure.csproj" />
+  </Folder>
+</Solution>

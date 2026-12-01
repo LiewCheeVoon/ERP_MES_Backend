@@ -1,0 +1,303 @@
+using ErpMes.Application.Auth;
+using ErpMes.Application.Auth.Options;
+using ErpMes.Application.Authorization;
+using ErpMes.Domain.Auth;
+using ErpMes.Domain.Authorization;
+using ErpMes.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace ErpMes.Infrastructure.Persistence.Seed;
+
+public sealed class AuthSeeder(
+    ErpMesDbContext context,
+    IPasswordHasher passwordHasher,
+    IOptions<SeedOptions> seedOptions,
+    ILogger<AuthSeeder> logger
+)
+{
+    private static readonly (string Code, string Name)[] ApplicationDefinitions =
+    {
+        ("erp", "ERP"),
+        ("mes", "MES"),
+    };
+
+    private static readonly (string ApplicationCode, string Code, string Name)[] EntitlementDefinitions =
+    {
+        ("erp", Entitlements.ManageEntitlements, "Manage entitlements"),
+        ("erp", Entitlements.ProductsRead, "Read products"),
+        ("erp", Entitlements.ProductsWrite, "Manage products"),
+        ("mes", Entitlements.WorkOrdersRead, "Read work orders"),
+        ("mes", Entitlements.WorkOrdersWrite, "Manage work orders"),
+        ("mes", Entitlements.WorkOrdersRelease, "Release work orders"),
+    };
+
+    private static readonly (string Name, string Description, string[] Codes)[] RoleDefinitions =
+    {
+        (
+            Roles.Admin,
+            "Full access to every application.",
+            new[]
+            {
+                Entitlements.ManageEntitlements,
+                Entitlements.ProductsRead,
+                Entitlements.ProductsWrite,
+                Entitlements.WorkOrdersRead,
+                Entitlements.WorkOrdersWrite,
+                Entitlements.WorkOrdersRelease,
+            }
+        ),
+        (
+            Roles.Planner,
+            "Plans products and releases work orders.",
+            new[]
+            {
+                Entitlements.ProductsRead,
+                Entitlements.ProductsWrite,
+                Entitlements.WorkOrdersRead,
+                Entitlements.WorkOrdersWrite,
+                Entitlements.WorkOrdersRelease,
+            }
+        ),
+        (
+            Roles.Operator,
+            "Executes production work orders.",
+            new[]
+            {
+                Entitlements.ProductsRead,
+                Entitlements.WorkOrdersRead,
+                Entitlements.WorkOrdersWrite,
+            }
+        ),
+        (
+            Roles.Quality,
+            "Reviews products and work order quality.",
+            new[] { Entitlements.ProductsRead, Entitlements.WorkOrdersRead }
+        ),
+        (
+            Roles.Viewer,
+            "Read-only access.",
+            new[] { Entitlements.ProductsRead, Entitlements.WorkOrdersRead }
+        ),
+    };
+
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        var applications = await EnsureApplicationsAsync(cancellationToken);
+        var entitlements = await EnsureEntitlementsAsync(applications, cancellationToken);
+        var roles = await EnsureRolesAsync(cancellationToken);
+
+        await EnsureRoleEntitlementsAsync(roles, entitlements, cancellationToken);
+        await EnsureAdminUserAsync(roles, cancellationToken);
+    }
+
+    private async Task<Dictionary<string, ApplicationModule>> EnsureApplicationsAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var result = new Dictionary<string, ApplicationModule>(StringComparer.Ordinal);
+
+        foreach (var definition in ApplicationDefinitions)
+        {
+            var application = await context.Applications.FirstOrDefaultAsync(
+                a => a.Code == definition.Code,
+                cancellationToken
+            );
+
+            if (application is null)
+            {
+                application = new ApplicationModule
+                {
+                    Code = definition.Code,
+                    Name = definition.Name,
+                    IsActive = true,
+                };
+
+                context.Applications.Add(application);
+                logger.LogInformation("Seeding application {Code}.", definition.Code);
+            }
+
+            result[definition.Code] = application;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<Dictionary<string, Entitlement>> EnsureEntitlementsAsync(
+        IReadOnlyDictionary<string, ApplicationModule> applications,
+        CancellationToken cancellationToken
+    )
+    {
+        var result = new Dictionary<string, Entitlement>(StringComparer.Ordinal);
+
+        foreach (var definition in EntitlementDefinitions)
+        {
+            var entitlement = await context.Entitlements.FirstOrDefaultAsync(
+                e => e.Code == definition.Code,
+                cancellationToken
+            );
+
+            if (entitlement is null)
+            {
+                entitlement = new Entitlement
+                {
+                    ApplicationModuleId = applications[definition.ApplicationCode].Id,
+                    Code = definition.Code,
+                    Name = definition.Name,
+                    IsActive = true,
+                };
+
+                context.Entitlements.Add(entitlement);
+                logger.LogInformation("Seeding entitlement {Code}.", definition.Code);
+            }
+
+            result[definition.Code] = entitlement;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task<Dictionary<string, AppRole>> EnsureRolesAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var result = new Dictionary<string, AppRole>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var definition in RoleDefinitions)
+        {
+            var normalizedName = definition.Name.ToUpperInvariant();
+
+            var role = await context.Roles.FirstOrDefaultAsync(
+                r => r.NormalizedName == normalizedName,
+                cancellationToken
+            );
+
+            if (role is null)
+            {
+                role = new AppRole
+                {
+                    Name = definition.Name,
+                    NormalizedName = normalizedName,
+                    Description = definition.Description,
+                };
+
+                context.Roles.Add(role);
+                logger.LogInformation("Seeding role {Role}.", definition.Name);
+            }
+
+            result[definition.Name] = role;
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return result;
+    }
+
+    private async Task EnsureRoleEntitlementsAsync(
+        IReadOnlyDictionary<string, AppRole> roles,
+        IReadOnlyDictionary<string, Entitlement> entitlements,
+        CancellationToken cancellationToken
+    )
+    {
+        var roleIds = roles.Values.Select(r => r.Id).ToList();
+
+        var existing = await context
+            .RoleEntitlements.Where(re => roleIds.Contains(re.RoleId))
+            .ToListAsync(cancellationToken);
+
+        var existingKeys = existing
+            .Select(re => (re.RoleId, re.EntitlementId))
+            .ToHashSet();
+
+        foreach (var definition in RoleDefinitions)
+        {
+            var role = roles[definition.Name];
+
+            foreach (var code in definition.Codes)
+            {
+                if (!entitlements.TryGetValue(code, out var entitlement))
+                {
+                    continue;
+                }
+
+                if (existingKeys.Contains((role.Id, entitlement.Id)))
+                {
+                    continue;
+                }
+
+                context.RoleEntitlements.Add(
+                    new RoleEntitlement { RoleId = role.Id, EntitlementId = entitlement.Id }
+                );
+                existingKeys.Add((role.Id, entitlement.Id));
+            }
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task EnsureAdminUserAsync(
+        IReadOnlyDictionary<string, AppRole> roles,
+        CancellationToken cancellationToken
+    )
+    {
+        var options = seedOptions.Value;
+
+        if (string.IsNullOrWhiteSpace(options.AdminPassword))
+        {
+            logger.LogWarning(
+                "Seed:AdminPassword is not configured. Skipping development admin user creation."
+            );
+            return;
+        }
+
+        var userName = options.AdminUserName.Trim();
+        var normalizedUserName = userName.ToUpperInvariant();
+
+        var admin = await context.Users.FirstOrDefaultAsync(
+            u => u.NormalizedUserName == normalizedUserName,
+            cancellationToken
+        );
+
+        if (admin is null)
+        {
+            var email = string.IsNullOrWhiteSpace(options.AdminEmail)
+                ? null
+                : options.AdminEmail.Trim();
+
+            admin = new AppUser
+            {
+                UserName = userName,
+                NormalizedUserName = normalizedUserName,
+                Email = email,
+                NormalizedEmail = email?.ToUpperInvariant(),
+                DisplayName = options.AdminDisplayName.Trim(),
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                IsActive = true,
+            };
+
+            admin.PasswordHash = passwordHasher.HashPassword(admin, options.AdminPassword);
+
+            context.Users.Add(admin);
+            await context.SaveChangesAsync(cancellationToken);
+
+            logger.LogInformation("Seeded development admin user {UserName}.", admin.UserName);
+        }
+
+        var adminRole = roles[Roles.Admin];
+
+        var hasAdminRole = await context.UserRoles.AnyAsync(
+            ur => ur.UserId == admin.Id && ur.RoleId == adminRole.Id,
+            cancellationToken
+        );
+
+        if (hasAdminRole)
+        {
+            return;
+        }
+
+        context.UserRoles.Add(new AppUserRole { UserId = admin.Id, RoleId = adminRole.Id });
+        await context.SaveChangesAsync(cancellationToken);
+    }
+}

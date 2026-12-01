@@ -1,0 +1,29 @@
+@host = http://localhost:5152
+@accessToken = replace-with-access-token-from-login
+
+GET {{host}}/health
+
+###
+
+GET {{host}}/swagger/v1/swagger.json
+Accept: application/json
+
+###
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "userName": "admin",
+  "password": "replace-with-Seed:AdminPassword"
+}
+
+###
+
+GET {{host}}/api/auth/me
+Authorization: Bearer {{accessToken}}
+
+###
+
+GET {{host}}/api/admin/entitlements
+Authorization: Bearer {{accessToken}}
