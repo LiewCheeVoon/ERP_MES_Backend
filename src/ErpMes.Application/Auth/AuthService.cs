@@ -229,6 +229,25 @@ public sealed class AuthService(
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task LogoutAllAsync(
+        int userId,
+        string? ipAddress,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        await RevokeAllSessionsAsync(
+            userId,
+            "Logout all devices.",
+            ipAddress,
+            now,
+            cancellationToken
+        );
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<AuthUserDto?> GetUserAsync(
         int userId,
         CancellationToken cancellationToken = default

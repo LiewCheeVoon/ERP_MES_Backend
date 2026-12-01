@@ -52,7 +52,7 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 
 ## 6. Authentication & Entitlements
 
-- **Auth flow:** `POST /api/auth/login` returns a 15-minute JWT and creates a session in `ERP_USER_SESSIONS` with an **absolute** expiry (`Auth:SessionLifetimeMinutes`, default 240 = 4 hours). The 7-day refresh token is set in an HttpOnly cookie (`/api/auth`, SameSite=Lax) and rotates within the same session; refresh cannot extend the session. Access-token expiry is clamped to the session end. Reuse of a revoked token revokes all active sessions for that user. Logout revokes the current session and token.
+- **Auth flow:** `POST /api/auth/login` returns a 15-minute JWT and creates a session in `ERP_USER_SESSIONS` with an **absolute** expiry (`Auth:SessionLifetimeMinutes`, default 240 = 4 hours). The 7-day refresh token is set in an HttpOnly cookie (`/api/auth`, SameSite=Lax) and rotates within the same session; refresh cannot extend the session. Access-token expiry is clamped to the session end. Reuse of a revoked token revokes all active sessions for that user. Logout revokes the current session and token; `POST /api/auth/logout-all` revokes every session for the authenticated user.
 - **Session claims:** JWTs include `sid` (session id) alongside `sub`, `name`, `email`, `jti`, `role[]`, and `entitlement[]`.
 - **Storage:** refresh tokens are stored as SHA-256 hashes only (`ERP_REFRESH_TOKENS.TOKEN_HASH`), never plaintext.
 - **Authorization model:** `ApplicationModule` → `Entitlement` → `RoleEntitlement` → `AppRole` → `AppUserRole` → `AppUser`. Effective entitlements = union across a user's roles; they're emitted as `entitlement` claims in the JWT.

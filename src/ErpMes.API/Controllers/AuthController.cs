@@ -79,11 +79,42 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    [HttpPost("logout-all")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> LogoutAll(CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+
+        await authService.LogoutAllAsync(userId, GetIpAddress(), cancellationToken);
+
+        Response.Cookies.Delete(
+            Options.RefreshCookieName,
+            CreateCookieOptions(DateTimeOffset.UtcNow.AddDays(-1))
+        );
+
+        return NoContent();
+    }
+
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType<AuthUserDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<AuthUserDto>> Me(CancellationToken cancellationToken)
+    {
+        var userId = GetAuthenticatedUserId();
+        var user = await authService.GetUserAsync(userId, cancellationToken);
+
+        if (user is null)
+        {
+            throw new UnauthorizedException("The account is no longer available.");
+        }
+
+        return Ok(user);
+    }
+
+    private int GetAuthenticatedUserId()
     {
         var subject =
             User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -93,14 +124,7 @@ public sealed class AuthController(
             throw new UnauthorizedException("Invalid access token.");
         }
 
-        var user = await authService.GetUserAsync(userId, cancellationToken);
-
-        if (user is null)
-        {
-            throw new UnauthorizedException("The account is no longer available.");
-        }
-
-        return Ok(user);
+        return userId;
     }
 
     private static LoginResponse ToResponse(AuthResult result) =>
