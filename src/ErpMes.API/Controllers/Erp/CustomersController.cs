@@ -1,5 +1,6 @@
 using ErpMes.API.Authorization;
 using ErpMes.Application.Authorization;
+using ErpMes.Application.Common.Models;
 using ErpMes.Application.Erp.Customers;
 using ErpMes.Application.Erp.Customers.Models;
 using Microsoft.AspNetCore.Mvc;

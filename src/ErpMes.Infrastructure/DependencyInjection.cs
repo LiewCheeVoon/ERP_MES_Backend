@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
         services.AddScoped<AuthSeeder>();
         services.AddScoped<CustomerSeeder>();
+        services.AddScoped<SupplierSeeder>();
 
         return services;
     }

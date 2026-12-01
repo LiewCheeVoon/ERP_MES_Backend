@@ -1,11 +1,12 @@
-using System.Net.Mail;
 using System.Text.RegularExpressions;
 using ErpMes.Application.Common.Abstractions;
 using ErpMes.Application.Common.Exceptions;
 using ErpMes.Application.Common.Interfaces;
+using ErpMes.Application.Common.Models;
 using ErpMes.Application.Erp.Customers.Models;
 using ErpMes.Domain.Erp.Customers;
 using Microsoft.EntityFrameworkCore;
+using static ErpMes.Application.Common.Validation.InputValidation;
 
 namespace ErpMes.Application.Erp.Customers;
 
@@ -435,13 +436,6 @@ public sealed class CustomerService(IErpMesDbContext context) : ICustomerService
         return code;
     }
 
-    private static string NormalizeCurrency(string? value)
-    {
-        var code = OptionalText(value, "Currency code", 3);
-
-        return code is null ? "MYR" : code.ToUpperInvariant();
-    }
-
     private static int? NormalizePayTerm(int? value)
     {
         if (value is null)
@@ -457,31 +451,6 @@ public sealed class CustomerService(IErpMesDbContext context) : ICustomerService
         }
 
         return value;
-    }
-
-    private static string? NormalizeChoice(
-        string? value,
-        string label,
-        IReadOnlyList<string> allowed,
-        int maxLength
-    )
-    {
-        var cleaned = OptionalText(value, label, maxLength);
-
-        if (cleaned is null)
-        {
-            return null;
-        }
-
-        foreach (var option in allowed)
-        {
-            if (string.Equals(option, cleaned, StringComparison.OrdinalIgnoreCase))
-            {
-                return option;
-            }
-        }
-
-        throw new ValidationException($"{label} must be one of: {string.Join(", ", allowed)}.");
     }
 
     private static decimal? NormalizeAmount(decimal? value, string label)
@@ -502,52 +471,6 @@ public sealed class CustomerService(IErpMesDbContext context) : ICustomerService
         }
 
         return value;
-    }
-
-    private static string RequireText(string? value, string label, int maxLength)
-    {
-        var cleaned = OptionalText(value, label, maxLength);
-
-        if (cleaned is null)
-        {
-            throw new ValidationException($"{label} is required.");
-        }
-
-        return cleaned;
-    }
-
-    private static string? OptionalText(string? value, string label, int maxLength)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        var trimmed = value.Trim();
-
-        if (trimmed.Length > maxLength)
-        {
-            throw new ValidationException($"{label} cannot exceed {maxLength} characters.");
-        }
-
-        return trimmed;
-    }
-
-    private static string? OptionalEmail(string? value, string label)
-    {
-        var email = OptionalText(value, label, 256);
-
-        if (email is null)
-        {
-            return null;
-        }
-
-        if (!MailAddress.TryCreate(email, out _))
-        {
-            throw new ValidationException($"{label} is not a valid email address.");
-        }
-
-        return email;
     }
 
     private static CustomerDto Map(Customer customer) =>

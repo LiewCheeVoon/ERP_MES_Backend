@@ -30,6 +30,8 @@ public sealed class AuthSeeder(
         ("erp", Entitlements.ProductsWrite, "Manage products"),
         ("erp", Entitlements.CustomersRead, "Read customers"),
         ("erp", Entitlements.CustomersWrite, "Manage customers"),
+        ("erp", Entitlements.SuppliersRead, "Read suppliers"),
+        ("erp", Entitlements.SuppliersWrite, "Manage suppliers"),
         ("mes", Entitlements.WorkOrdersRead, "Read work orders"),
         ("mes", Entitlements.WorkOrdersWrite, "Manage work orders"),
         ("mes", Entitlements.WorkOrdersRelease, "Release work orders"),
@@ -47,6 +49,8 @@ public sealed class AuthSeeder(
                 Entitlements.ProductsWrite,
                 Entitlements.CustomersRead,
                 Entitlements.CustomersWrite,
+                Entitlements.SuppliersRead,
+                Entitlements.SuppliersWrite,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
@@ -61,6 +65,8 @@ public sealed class AuthSeeder(
                 Entitlements.ProductsWrite,
                 Entitlements.CustomersRead,
                 Entitlements.CustomersWrite,
+                Entitlements.SuppliersRead,
+                Entitlements.SuppliersWrite,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
@@ -73,6 +79,7 @@ public sealed class AuthSeeder(
             {
                 Entitlements.ProductsRead,
                 Entitlements.CustomersRead,
+                Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
             }
@@ -84,6 +91,7 @@ public sealed class AuthSeeder(
             {
                 Entitlements.ProductsRead,
                 Entitlements.CustomersRead,
+                Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
             }
         ),
@@ -94,6 +102,7 @@ public sealed class AuthSeeder(
             {
                 Entitlements.ProductsRead,
                 Entitlements.CustomersRead,
+                Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
             }
         ),

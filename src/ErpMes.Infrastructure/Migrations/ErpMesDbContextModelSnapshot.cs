@@ -1111,6 +1111,432 @@ namespace ErpMes.Infrastructure.Migrations
                     b.ToTable("ERP_CUSTOMER_CONTACTS", (string)null);
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.Supplier", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountId")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("ACCOUNT_ID");
+
+                    b.Property<string>("AccountName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("ACCOUNT_NAME");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("ADDRESS");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("BANK_NAME");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("CITY");
+
+                    b.Property<string>("CompanyRegNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("COMPANY_REG_NO");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COUNTRY");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("MYR")
+                        .HasColumnName("CURRENCY_CODE");
+
+                    b.Property<DateOnly?>("DateSstVerified")
+                        .HasColumnType("date")
+                        .HasColumnName("DATE_SST_VERIFIED");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("EMAIL");
+
+                    b.Property<string>("Fax")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("FAX");
+
+                    b.Property<string>("GlCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("GL_CODE");
+
+                    b.Property<string>("Industry")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("INDUSTRY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("OfficeContactNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("OFFICE_CONTACT_NO");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("PAYMENT_METHOD");
+
+                    b.Property<int?>("PaymentTerm")
+                        .HasColumnType("int")
+                        .HasColumnName("PAYMENT_TERM");
+
+                    b.Property<string>("Postcode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("POSTCODE");
+
+                    b.Property<string>("Remark")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("REMARK");
+
+                    b.Property<string>("SalesTaxCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("SALES_TAX_CODE");
+
+                    b.Property<string>("ShortName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SHORT_NAME");
+
+                    b.Property<bool>("SstRegistered")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("SST_REGISTERED");
+
+                    b.Property<string>("SstRegistrationNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("SST_REGISTRATION_NO");
+
+                    b.Property<string>("State")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("STATE");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Active")
+                        .HasColumnName("STATUS");
+
+                    b.Property<string>("SupplierCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("SUPPLIER_CODE");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("SUPPLIER_NAME");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_SUPPLIERS");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_ERP_SUPPLIERS_STATUS");
+
+                    b.HasIndex("SupplierCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ERP_SUPPLIERS_SUPPLIER_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.HasIndex("SupplierName")
+                        .HasDatabaseName("IX_ERP_SUPPLIERS_SUPPLIER_NAME");
+
+                    b.ToTable("ERP_SUPPLIERS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierBankAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("ACCOUNT_NAME");
+
+                    b.Property<string>("AccountNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("ACCOUNT_NO");
+
+                    b.Property<string>("BankName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("BANK_NAME");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int")
+                        .HasColumnName("SUPPLIER_ID");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_SUPPLIER_BANK_ACCOUNTS");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_ERP_SUPPLIER_BANK_ACCOUNTS_SUPPLIER_ID");
+
+                    b.ToTable("ERP_SUPPLIER_BANK_ACCOUNTS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierCertification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly?>("CertExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("CERT_EXPIRY_DATE");
+
+                    b.Property<string>("CertType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("FSC")
+                        .HasColumnName("CERT_TYPE");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<string>("FscCocNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("FSC_COC_NO");
+
+                    b.Property<string>("FscLicenseNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("FSC_LICENSE_NO");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int")
+                        .HasColumnName("SUPPLIER_ID");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_SUPPLIER_CERTIFICATIONS");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_ERP_SUPPLIER_CERTIFICATIONS_SUPPLIER_ID");
+
+                    b.ToTable("ERP_SUPPLIER_CERTIFICATIONS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierContact", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)")
+                        .HasColumnName("EMAIL");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("Mobile")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("MOBILE");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("NAME");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("POSITION");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("REMARKS");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int")
+                        .HasColumnName("SUPPLIER_ID");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_SUPPLIER_CONTACTS");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_ERP_SUPPLIER_CONTACTS_SUPPLIER_ID");
+
+                    b.ToTable("ERP_SUPPLIER_CONTACTS", (string)null);
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.AppUserRole", b =>
                 {
                     b.HasOne("ErpMes.Domain.Auth.AppRole", "Role")
@@ -1221,6 +1647,42 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierBankAccount", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.Suppliers.Supplier", "Supplier")
+                        .WithMany("BankAccounts")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_SUPPLIER_BANK_ACCOUNTS_SUPPLIERS_SUPPLIER_ID");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierCertification", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.Suppliers.Supplier", "Supplier")
+                        .WithMany("Certifications")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_SUPPLIER_CERTIFICATIONS_SUPPLIERS_SUPPLIER_ID");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierContact", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.Suppliers.Supplier", "Supplier")
+                        .WithMany("Contacts")
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_SUPPLIER_CONTACTS_ERP_SUPPLIERS_SUPPLIER_ID");
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.AppRole", b =>
                 {
                     b.Navigation("RoleEntitlements");
@@ -1255,6 +1717,15 @@ namespace ErpMes.Infrastructure.Migrations
             modelBuilder.Entity("ErpMes.Domain.Erp.Customers.Customer", b =>
                 {
                     b.Navigation("Branches");
+
+                    b.Navigation("Contacts");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.Supplier", b =>
+                {
+                    b.Navigation("BankAccounts");
+
+                    b.Navigation("Certifications");
 
                     b.Navigation("Contacts");
                 });

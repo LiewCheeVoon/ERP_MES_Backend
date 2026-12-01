@@ -157,6 +157,7 @@ public sealed class CreateCustomerRequest : CustomerWriteRequest { }
 
 public sealed class UpdateCustomerRequest : CustomerWriteRequest { }
 
+
 public sealed class CustomerContactRequest
 {
     public int? Id { get; init; }
@@ -179,14 +180,4 @@ public sealed class CustomerBranchRequest
     public string? ContactPerson { get; init; }
     public string? ContactNumber { get; init; }
     public string? Remarks { get; init; }
-}
-
-public sealed record PagedResult<T>(
-    IReadOnlyList<T> Items,
-    int Page,
-    int PageSize,
-    int TotalCount
-)
-{
-    public int TotalPages => PageSize <= 0 ? 0 : (TotalCount + PageSize - 1) / PageSize;
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using ErpMes.Application.Common.Models;
 using ErpMes.Application.Erp.Customers.Models;
 using ErpMes.Testing;
 using ErpMes.Testing.Database;

@@ -65,7 +65,7 @@ See [AGENTS.md](AGENTS.md) for project conventions (naming, soft delete, entitle
    - Swagger: <http://localhost:5152/swagger>
    - Health: <http://localhost:5152/health>
 
-In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`) when the customer table is empty.
+In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`) and three demo suppliers (`S-2001`–`S-2003`) when their tables are empty.
 
 ## Authentication
 
@@ -112,6 +112,27 @@ Manages customer accounts with billing profile, sales terms, contacts, and branc
 - Validation rejects malformed emails, invalid pay terms, pay methods, punctuality values, and negative credit amounts.
 - `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
 
+## Supplier module
+
+Manages supplier accounts with their purchasing profile, payment terms, contacts, certifications, and bank accounts. The supplier's stock/pricing tab is a separate follow-up module.
+
+| Endpoint | Entitlement | Purpose |
+| --- | --- | --- |
+| `GET /api/suppliers?search=&status=&page=1&pageSize=10` | `erp.suppliers.read` | Paged list; search matches code, name, email, industry, city, state, and country |
+| `GET /api/suppliers/{id}` | `erp.suppliers.read` | Supplier with contacts, certifications, and bank accounts |
+| `POST /api/suppliers` | `erp.suppliers.write` | Create; returns `201` and a `Location` header |
+| `PUT /api/suppliers/{id}` | `erp.suppliers.write` | Update the supplier with its contacts, certifications, and bank accounts |
+| `POST /api/suppliers/{id}/suspend` | `erp.suppliers.write` | Set status to `Suspended` |
+| `POST /api/suppliers/{id}/activate` | `erp.suppliers.write` | Set status to `Active` |
+| `DELETE /api/suppliers/{id}` | `erp.suppliers.write` | Soft delete; the code can be reused |
+
+- Tables: `ERP_SUPPLIERS`, `ERP_SUPPLIER_CONTACTS`, `ERP_SUPPLIER_CERTIFICATIONS`, `ERP_SUPPLIER_BANK_ACCOUNTS`.
+- Supplier codes are trimmed, upper-cased, and unique among non-deleted rows (`409` on duplicates).
+- Page size defaults to 10 and is capped at 100. Status is serialized as `Active` or `Suspended`.
+- Contacts, certifications, and bank accounts are written with the supplier as one aggregate: rows with an `id` are updated, rows without one are added, and omitted rows are soft-deleted.
+- Validation rejects malformed emails and payment methods/terms outside the supported lists; `industry`, `state`, and `country` are free text.
+- `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
+
 ## Tests
 
 The suite uses xUnit:
@@ -119,8 +140,8 @@ The suite uses xUnit:
 | Project | Coverage |
 | --- | --- |
 | `tests/ErpMes.DependencyInjection.Tests` | Service graph, lifetimes, option validation (no database) |
-| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, sessions, entitlements |
-| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, 401/403, admin guardrails |
+| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, `SupplierService`, sessions, entitlements |
+| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, suppliers, 401/403, admin guardrails |
 
 Database-backed tests create a unique `ErpMesTests_{guid}` database on the local default SQL Server instance `(local)` and drop it afterwards. The configured login must be able to create and drop databases. To use another server, set:
 

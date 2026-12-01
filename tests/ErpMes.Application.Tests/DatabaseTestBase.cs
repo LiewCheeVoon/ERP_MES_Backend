@@ -1,4 +1,6 @@
 using ErpMes.Infrastructure.Persistence;
+using ErpMes.Infrastructure.Persistence.Interceptors;
+using ErpMes.Testing;
 using ErpMes.Testing.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
@@ -31,4 +33,12 @@ public abstract class DatabaseTestBase(SqlServerFixture fixture) : IAsyncLifetim
             .Users.Where(user => user.NormalizedUserName == userName.ToUpperInvariant())
             .Select(user => user.Id)
             .SingleAsync(cancellationToken);
+
+    /// <summary>
+    /// Creates a context with the audit/soft-delete interceptor and the fixed test clock.
+    /// </summary>
+    protected ErpMesDbContext CreateAuditedContext() =>
+        Fixture.CreateContext(
+            new AuditableEntityInterceptor(new TestCurrentUserService(), TimeProvider)
+        );
 }

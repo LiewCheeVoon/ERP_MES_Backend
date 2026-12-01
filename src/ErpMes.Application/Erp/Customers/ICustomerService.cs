@@ -1,3 +1,4 @@
+using ErpMes.Application.Common.Models;
 using ErpMes.Application.Erp.Customers.Models;
 
 namespace ErpMes.Application.Erp.Customers;

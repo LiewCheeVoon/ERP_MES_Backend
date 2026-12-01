@@ -422,11 +422,6 @@ public sealed class CustomerServiceTests(SqlServerFixture fixture) : DatabaseTes
         );
     }
 
-    private ErpMesDbContext CreateAuditedContext() =>
-        Fixture.CreateContext(
-            new AuditableEntityInterceptor(new TestCurrentUserService(), TimeProvider)
-        );
-
     private static CreateCustomerRequest NewRequest(string code) =>
         new()
         {
