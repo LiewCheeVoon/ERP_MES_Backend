@@ -17,6 +17,7 @@ public sealed class JwtTokenService(
 {
     public AccessToken CreateAccessToken(
         AppUser user,
+        AppUserSession session,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<string> entitlements
     )
@@ -25,11 +26,18 @@ public sealed class JwtTokenService(
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var expiresAtUtc = now.AddMinutes(authOptions.Value.AccessTokenMinutes);
 
+        // An access token must never outlive its session.
+        if (expiresAtUtc > session.ExpiresAtUtc)
+        {
+            expiresAtUtc = session.ExpiresAtUtc;
+        }
+
         // Array values become JSON arrays, which the JWT handler materializes as one claim
         // per entry when the token is validated.
         var claims = new Dictionary<string, object>
         {
             ["sub"] = user.Id.ToString(CultureInfo.InvariantCulture),
+            ["sid"] = session.Id.ToString(CultureInfo.InvariantCulture),
             ["name"] = user.UserName,
             ["jti"] = Guid.NewGuid().ToString("N"),
             ["role"] = roles.ToArray(),

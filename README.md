@@ -71,12 +71,14 @@ In Development the API seeds applications, entitlements, roles, and an `admin` u
 
 | Endpoint | Purpose |
 | --- | --- |
-| `POST /api/auth/login` | Returns an access token and sets the refresh cookie |
+| `POST /api/auth/login` | Returns an access token and session expiry, sets the refresh cookie |
 | `POST /api/auth/refresh` | Rotates the refresh token and returns a new access token |
-| `POST /api/auth/logout` | Revokes the refresh token and clears the cookie |
-| `GET /api/auth/me` | Returns the current user with roles and effective entitlements |
+| `POST /api/auth/logout` | Revokes the session and refresh token, clears the cookie |
+| `GET /api/auth/me` | Returns the current user with applications, roles, and entitlements |
 
-Access tokens live 15 minutes. Refresh tokens live 7 days, rotate on use, and are stored as hashes only.
+Sessions have an **absolute lifetime** (`Auth:SessionLifetimeMinutes`, default `240` = 4 hours). Refresh rotation never extends a session past that point. Access tokens live 15 minutes and are clamped to the session end. Refresh tokens are stored as hashes and are limited to `Auth:RefreshTokenDays`; the login response includes `sessionExpiresAtUtc` so the SPA can schedule re-login.
+
+Logout ends the current session. Access tokens are stateless, so a token already issued can remain valid for up to its 15-minute lifetime.
 
 ## Authorization
 

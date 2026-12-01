@@ -5,6 +5,7 @@ public sealed record AuthUserDto(
     string UserName,
     string DisplayName,
     string? Email,
+    IReadOnlyList<string> Applications,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Entitlements
 );

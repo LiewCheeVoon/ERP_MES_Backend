@@ -104,7 +104,15 @@ public sealed class AuthController(
     }
 
     private static LoginResponse ToResponse(AuthResult result) =>
-        new(result.AccessToken, result.AccessTokenExpiresAtUtc, result.User);
+        new(
+            result.AccessToken,
+            AsUtc(result.AccessTokenExpiresAtUtc),
+            AsUtc(result.SessionExpiresAtUtc),
+            result.User
+        );
+
+    private static DateTime AsUtc(DateTime value) =>
+        DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private void SetRefreshCookie(string token, DateTime expiresAtUtc)
     {

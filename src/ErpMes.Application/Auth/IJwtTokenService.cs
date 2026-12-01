@@ -8,6 +8,7 @@ public interface IJwtTokenService
 {
     AccessToken CreateAccessToken(
         AppUser user,
+        AppUserSession session,
         IReadOnlyCollection<string> roles,
         IReadOnlyCollection<string> entitlements
     );

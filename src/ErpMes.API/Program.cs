@@ -42,7 +42,20 @@ builder
     .Bind(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder
     .Services.AddOptions<AuthOptions>()
-    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName));
+    .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
+    .Validate(
+        options => options.SessionLifetimeMinutes > 0,
+        "Auth:SessionLifetimeMinutes must be greater than zero."
+    )
+    .Validate(
+        options => options.AccessTokenMinutes > 0,
+        "Auth:AccessTokenMinutes must be greater than zero."
+    )
+    .Validate(
+        options => options.RefreshTokenDays > 0,
+        "Auth:RefreshTokenDays must be greater than zero."
+    )
+    .ValidateOnStart();
 builder
     .Services.AddOptions<SeedOptions>()
     .Bind(builder.Configuration.GetSection(SeedOptions.SectionName));

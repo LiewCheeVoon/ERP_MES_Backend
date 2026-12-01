@@ -9,5 +9,6 @@ public sealed record AuthResult(
     DateTime AccessTokenExpiresAtUtc,
     string RefreshToken,
     DateTime RefreshTokenExpiresAtUtc,
+    DateTime SessionExpiresAtUtc,
     AuthUserDto User
 );

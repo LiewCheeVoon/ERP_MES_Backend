@@ -277,6 +277,94 @@ namespace ErpMes.Infrastructure.Migrations
                     b.ToTable("ERP_USER_ROLES", (string)null);
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Auth.AppUserSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<string>("CreatedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("CREATED_BY_IP");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("EXPIRES_AT_UTC");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<DateTime?>("LastSeenAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("LAST_SEEN_AT_UTC");
+
+                    b.Property<string>("RevocationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("REVOCATION_REASON");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("REVOKED_AT_UTC");
+
+                    b.Property<string>("RevokedByIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .HasColumnName("REVOKED_BY_IP");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("USER_ID");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_USER_SESSIONS");
+
+                    b.HasIndex("ExpiresAtUtc")
+                        .HasDatabaseName("IX_ERP_USER_SESSIONS_EXPIRES_AT_UTC");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_ERP_USER_SESSIONS_USER_ID");
+
+                    b.HasIndex("UserId", "RevokedAtUtc")
+                        .HasDatabaseName("IX_ERP_USER_SESSIONS_USER_ID_REVOKED_AT_UTC");
+
+                    b.ToTable("ERP_USER_SESSIONS", (string)null);
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.RefreshToken", b =>
                 {
                     b.Property<int>("Id")
@@ -338,6 +426,10 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasColumnType("nvarchar(64)")
                         .HasColumnName("REVOKED_BY_IP");
 
+                    b.Property<int?>("SessionId")
+                        .HasColumnType("int")
+                        .HasColumnName("SESSION_ID");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -359,6 +451,9 @@ namespace ErpMes.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("PK_ERP_REFRESH_TOKENS");
+
+                    b.HasIndex("SessionId")
+                        .HasDatabaseName("IX_ERP_REFRESH_TOKENS_SESSION_ID");
 
                     b.HasIndex("TokenHash")
                         .IsUnique()
@@ -615,14 +710,34 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Auth.AppUserSession", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Auth.AppUser", "User")
+                        .WithMany("Sessions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_USER_SESSIONS_ERP_USERS_USER_ID");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.RefreshToken", b =>
                 {
+                    b.HasOne("ErpMes.Domain.Auth.AppUserSession", "Session")
+                        .WithMany("RefreshTokens")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ERP_REFRESH_TOKENS_ERP_USER_SESSIONS_SESSION_ID");
+
                     b.HasOne("ErpMes.Domain.Auth.AppUser", "User")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_ERP_REFRESH_TOKENS_ERP_USERS_USER_ID");
+
+                    b.Navigation("Session");
 
                     b.Navigation("User");
                 });
@@ -671,7 +786,14 @@ namespace ErpMes.Infrastructure.Migrations
                 {
                     b.Navigation("RefreshTokens");
 
+                    b.Navigation("Sessions");
+
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Auth.AppUserSession", b =>
+                {
+                    b.Navigation("RefreshTokens");
                 });
 
             modelBuilder.Entity("ErpMes.Domain.Authorization.ApplicationModule", b =>

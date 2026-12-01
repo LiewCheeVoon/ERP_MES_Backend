@@ -24,11 +24,21 @@ internal sealed class RefreshTokenConfiguration : AuditableEntityConfiguration<R
             .OnDelete(DeleteBehavior.Restrict);
 
         builder
+            .HasOne(e => e.Session)
+            .WithMany(s => s.RefreshTokens)
+            .HasForeignKey(e => e.SessionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder
             .HasIndex(e => e.TokenHash)
             .IsUnique()
             .HasDatabaseName("IX_ERP_REFRESH_TOKENS_TOKEN_HASH")
             .HasFilter("[IS_DELETED] = 0");
 
         builder.HasIndex(e => e.UserId).HasDatabaseName("IX_ERP_REFRESH_TOKENS_USER_ID");
+
+        builder
+            .HasIndex(e => e.SessionId)
+            .HasDatabaseName("IX_ERP_REFRESH_TOKENS_SESSION_ID");
     }
 }

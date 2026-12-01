@@ -84,7 +84,17 @@ public sealed class AuthService(
         user.LockoutEndUtc = null;
         user.LastLoginAtUtc = now;
 
-        return await IssueTokensAsync(user, now, ipAddress, cancellationToken);
+        var session = new AppUserSession
+        {
+            UserId = user.Id,
+            ExpiresAtUtc = now.AddMinutes(options.SessionLifetimeMinutes),
+            LastSeenAtUtc = now,
+            CreatedByIp = ipAddress,
+        };
+
+        context.UserSessions.Add(session);
+
+        return await IssueTokensAsync(user, session, now, ipAddress, null, cancellationToken);
     }
 
     public async Task<AuthResult> RefreshAsync(
@@ -98,14 +108,12 @@ public sealed class AuthService(
             throw new UnauthorizedException("Refresh token is missing.");
         }
 
-        var options = authOptions.Value;
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var tokenHash = HashToken(refreshToken);
 
-        var stored = await context.RefreshTokens.FirstOrDefaultAsync(
-            t => t.TokenHash == tokenHash,
-            cancellationToken
-        );
+        var stored = await context
+            .RefreshTokens.Include(t => t.Session)
+            .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
 
         if (stored is null)
         {
@@ -114,9 +122,9 @@ public sealed class AuthService(
 
         if (stored.RevokedAtUtc is not null)
         {
-            // A revoked token is being reused. Assume theft and revoke every active token
+            // A revoked token is being reused. Assume theft and revoke every active session
             // for this user so the attacker loses access as well.
-            await RevokeActiveTokensAsync(
+            await RevokeAllSessionsAsync(
                 stored.UserId,
                 "Refresh token reuse detected.",
                 ipAddress,
@@ -125,6 +133,32 @@ public sealed class AuthService(
             );
             await context.SaveChangesAsync(cancellationToken);
             throw new UnauthorizedException("Invalid refresh token.");
+        }
+
+        var session = stored.Session;
+
+        if (session is null)
+        {
+            throw new UnauthorizedException("Session is no longer valid. Please log in again.");
+        }
+
+        if (session.RevokedAtUtc is not null)
+        {
+            throw new UnauthorizedException("Session has ended. Please log in again.");
+        }
+
+        if (session.ExpiresAtUtc <= now)
+        {
+            stored.RevokedAtUtc = now;
+            stored.RevokedByIp = ipAddress;
+            stored.RevocationReason = "Session expired.";
+
+            session.RevokedAtUtc = now;
+            session.RevokedByIp = ipAddress;
+            session.RevocationReason = "Expired.";
+
+            await context.SaveChangesAsync(cancellationToken);
+            throw new UnauthorizedException("Session has expired. Please log in again.");
         }
 
         if (stored.ExpiresAtUtc <= now)
@@ -146,47 +180,13 @@ public sealed class AuthService(
             throw new UnauthorizedException("The account is disabled.");
         }
 
-        var newRefreshToken = GenerateRefreshToken();
-        var newRefreshTokenHash = HashToken(newRefreshToken);
-        var newRefreshExpiresAtUtc = now.AddDays(options.RefreshTokenDays);
-
         stored.RevokedAtUtc = now;
         stored.RevokedByIp = ipAddress;
         stored.RevocationReason = "Rotated.";
-        stored.ReplacedByTokenHash = newRefreshTokenHash;
 
-        context.RefreshTokens.Add(
-            new RefreshToken
-            {
-                UserId = user.Id,
-                TokenHash = newRefreshTokenHash,
-                ExpiresAtUtc = newRefreshExpiresAtUtc,
-                CreatedByIp = ipAddress,
-            }
-        );
+        session.LastSeenAtUtc = now;
 
-        var roles = await GetRolesAsync(user.Id, cancellationToken);
-        var entitlements = await GetEntitlementsAsync(user.Id, cancellationToken);
-        var accessToken = jwtTokenService.CreateAccessToken(user, roles, entitlements);
-
-        await context.SaveChangesAsync(cancellationToken);
-
-        var userDto = new AuthUserDto(
-            user.Id,
-            user.UserName,
-            user.DisplayName,
-            user.Email,
-            roles,
-            entitlements
-        );
-
-        return new AuthResult(
-            accessToken.Token,
-            accessToken.ExpiresAtUtc,
-            newRefreshToken,
-            newRefreshExpiresAtUtc,
-            userDto
-        );
+        return await IssueTokensAsync(user, session, now, ipAddress, stored, cancellationToken);
     }
 
     public async Task LogoutAsync(
@@ -201,19 +201,30 @@ public sealed class AuthService(
         }
 
         var tokenHash = HashToken(refreshToken);
-        var stored = await context.RefreshTokens.FirstOrDefaultAsync(
-            t => t.TokenHash == tokenHash,
-            cancellationToken
-        );
+        var stored = await context
+            .RefreshTokens.Include(t => t.Session)
+            .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
 
-        if (stored is null || stored.RevokedAtUtc is not null)
+        if (stored is null)
         {
             return;
         }
 
-        stored.RevokedAtUtc = timeProvider.GetUtcNow().UtcDateTime;
-        stored.RevokedByIp = ipAddress;
-        stored.RevocationReason = "Logout.";
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        if (stored.RevokedAtUtc is null)
+        {
+            stored.RevokedAtUtc = now;
+            stored.RevokedByIp = ipAddress;
+            stored.RevocationReason = "Logout.";
+        }
+
+        if (stored.Session is { } session && session.RevokedAtUtc is null)
+        {
+            session.RevokedAtUtc = now;
+            session.RevokedByIp = ipAddress;
+            session.RevocationReason = "Logout.";
+        }
 
         await context.SaveChangesAsync(cancellationToken);
     }
@@ -233,39 +244,44 @@ public sealed class AuthService(
             return null;
         }
 
-        var roles = await GetRolesAsync(user.Id, cancellationToken);
-        var entitlements = await GetEntitlementsAsync(user.Id, cancellationToken);
-
-        return new AuthUserDto(
-            user.Id,
-            user.UserName,
-            user.DisplayName,
-            user.Email,
-            roles,
-            entitlements
-        );
+        return await BuildUserDtoAsync(user, cancellationToken);
     }
 
     private async Task<AuthResult> IssueTokensAsync(
         AppUser user,
+        AppUserSession session,
         DateTime now,
         string? ipAddress,
+        RefreshToken? rotatedFrom,
         CancellationToken cancellationToken
     )
     {
         var options = authOptions.Value;
+
         var roles = await GetRolesAsync(user.Id, cancellationToken);
         var entitlements = await GetEntitlementsAsync(user.Id, cancellationToken);
-        var accessToken = jwtTokenService.CreateAccessToken(user, roles, entitlements);
+        var applications = await GetApplicationsAsync(user.Id, cancellationToken);
 
         var refreshToken = GenerateRefreshToken();
         var refreshTokenHash = HashToken(refreshToken);
+
         var refreshExpiresAtUtc = now.AddDays(options.RefreshTokenDays);
+
+        if (refreshExpiresAtUtc > session.ExpiresAtUtc)
+        {
+            refreshExpiresAtUtc = session.ExpiresAtUtc;
+        }
+
+        if (rotatedFrom is not null)
+        {
+            rotatedFrom.ReplacedByTokenHash = refreshTokenHash;
+        }
 
         context.RefreshTokens.Add(
             new RefreshToken
             {
                 UserId = user.Id,
+                Session = session,
                 TokenHash = refreshTokenHash,
                 ExpiresAtUtc = refreshExpiresAtUtc,
                 CreatedByIp = ipAddress,
@@ -274,11 +290,19 @@ public sealed class AuthService(
 
         await context.SaveChangesAsync(cancellationToken);
 
+        var accessToken = jwtTokenService.CreateAccessToken(
+            user,
+            session,
+            roles,
+            entitlements
+        );
+
         var userDto = new AuthUserDto(
             user.Id,
             user.UserName,
             user.DisplayName,
             user.Email,
+            applications,
             roles,
             entitlements
         );
@@ -288,7 +312,28 @@ public sealed class AuthService(
             accessToken.ExpiresAtUtc,
             refreshToken,
             refreshExpiresAtUtc,
+            session.ExpiresAtUtc,
             userDto
+        );
+    }
+
+    private async Task<AuthUserDto> BuildUserDtoAsync(
+        AppUser user,
+        CancellationToken cancellationToken
+    )
+    {
+        var roles = await GetRolesAsync(user.Id, cancellationToken);
+        var entitlements = await GetEntitlementsAsync(user.Id, cancellationToken);
+        var applications = await GetApplicationsAsync(user.Id, cancellationToken);
+
+        return new AuthUserDto(
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            user.Email,
+            applications,
+            roles,
+            entitlements
         );
     }
 
@@ -322,7 +367,23 @@ public sealed class AuthService(
             .ToListAsync(cancellationToken);
     }
 
-    private async Task RevokeActiveTokensAsync(
+    private async Task<List<string>> GetApplicationsAsync(
+        int userId,
+        CancellationToken cancellationToken
+    )
+    {
+        return await context
+            .Users.Where(u => u.Id == userId)
+            .SelectMany(u => u.UserRoles)
+            .SelectMany(ur => ur.Role.RoleEntitlements)
+            .Where(re => re.Entitlement.IsActive && re.Entitlement.ApplicationModule.IsActive)
+            .Select(re => re.Entitlement.ApplicationModule.Code)
+            .Distinct()
+            .OrderBy(code => code)
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task RevokeAllSessionsAsync(
         int userId,
         string reason,
         string? ipAddress,
@@ -330,6 +391,17 @@ public sealed class AuthService(
         CancellationToken cancellationToken
     )
     {
+        var sessions = await context
+            .UserSessions.Where(s => s.UserId == userId && s.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var session in sessions)
+        {
+            session.RevokedAtUtc = now;
+            session.RevokedByIp = ipAddress;
+            session.RevocationReason = reason;
+        }
+
         var tokens = await context
             .RefreshTokens.Where(t => t.UserId == userId && t.RevokedAtUtc == null)
             .ToListAsync(cancellationToken);

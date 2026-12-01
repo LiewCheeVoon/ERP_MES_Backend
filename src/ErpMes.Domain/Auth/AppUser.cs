@@ -21,4 +21,5 @@ public sealed class AppUser : BaseAuditableEntity
 
     public ICollection<AppUserRole> UserRoles { get; set; } = new List<AppUserRole>();
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+    public ICollection<AppUserSession> Sessions { get; set; } = new List<AppUserSession>();
 }

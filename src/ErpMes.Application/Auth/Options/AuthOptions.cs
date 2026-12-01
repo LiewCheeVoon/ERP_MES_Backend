@@ -7,6 +7,12 @@ public sealed class AuthOptions
     public int AccessTokenMinutes { get; set; } = 15;
     public int RefreshTokenDays { get; set; } = 7;
 
+    /// <summary>
+    /// Absolute session lifetime. A user must log in again once this is reached, even if
+    /// the refresh token is still being used.
+    /// </summary>
+    public int SessionLifetimeMinutes { get; set; } = 240;
+
     public int MaxFailedAccessAttempts { get; set; } = 5;
     public int LockoutMinutes { get; set; } = 15;
 

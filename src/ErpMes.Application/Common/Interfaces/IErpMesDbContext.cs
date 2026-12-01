@@ -9,6 +9,7 @@ public interface IErpMesDbContext
     DbSet<AppUser> Users { get; }
     DbSet<AppRole> Roles { get; }
     DbSet<AppUserRole> UserRoles { get; }
+    DbSet<AppUserSession> UserSessions { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
 
     DbSet<ApplicationModule> Applications { get; }

@@ -88,7 +88,7 @@ public sealed class AuthorizationAdminService(
 
         if (wasActive && !request.IsActive)
         {
-            await RevokeTokensForApplicationAsync(
+            await RevokeSessionsForApplicationAsync(
                 application.Id,
                 "Application disabled.",
                 cancellationToken
@@ -212,7 +212,7 @@ public sealed class AuthorizationAdminService(
 
         if (wasActive && !request.IsActive)
         {
-            await RevokeTokensForEntitlementAsync(
+            await RevokeSessionsForEntitlementAsync(
                 entitlement.Id,
                 "Entitlement disabled.",
                 cancellationToken
@@ -238,7 +238,7 @@ public sealed class AuthorizationAdminService(
             throw new ValidationException("The core entitlement cannot be deleted.");
         }
 
-        await RevokeTokensForEntitlementAsync(
+        await RevokeSessionsForEntitlementAsync(
             entitlement.Id,
             "Entitlement removed.",
             cancellationToken
@@ -352,7 +352,7 @@ public sealed class AuthorizationAdminService(
             );
         }
 
-        await RevokeTokensForRoleAsync(
+        await RevokeSessionsForRoleAsync(
             roleId,
             "Role entitlements changed.",
             cancellationToken
@@ -395,7 +395,7 @@ public sealed class AuthorizationAdminService(
             new RoleEntitlement { RoleId = roleId, EntitlementId = entitlementId }
         );
 
-        await RevokeTokensForRoleAsync(
+        await RevokeSessionsForRoleAsync(
             roleId,
             "Role entitlements changed.",
             cancellationToken
@@ -439,7 +439,7 @@ public sealed class AuthorizationAdminService(
 
         context.RoleEntitlements.Remove(assignment);
 
-        await RevokeTokensForRoleAsync(
+        await RevokeSessionsForRoleAsync(
             roleId,
             "Role entitlements changed.",
             cancellationToken
@@ -474,7 +474,7 @@ public sealed class AuthorizationAdminService(
         }
     }
 
-    private async Task RevokeTokensForRoleAsync(
+    private async Task RevokeSessionsForRoleAsync(
         int roleId,
         string reason,
         CancellationToken cancellationToken
@@ -486,10 +486,10 @@ public sealed class AuthorizationAdminService(
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+        await RevokeSessionsForUsersAsync(userIds, reason, cancellationToken);
     }
 
-    private async Task RevokeTokensForApplicationAsync(
+    private async Task RevokeSessionsForApplicationAsync(
         int applicationModuleId,
         string reason,
         CancellationToken cancellationToken
@@ -505,10 +505,10 @@ public sealed class AuthorizationAdminService(
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+        await RevokeSessionsForUsersAsync(userIds, reason, cancellationToken);
     }
 
-    private async Task RevokeTokensForEntitlementAsync(
+    private async Task RevokeSessionsForEntitlementAsync(
         int entitlementId,
         string reason,
         CancellationToken cancellationToken
@@ -522,10 +522,10 @@ public sealed class AuthorizationAdminService(
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        await RevokeTokensForUsersAsync(userIds, reason, cancellationToken);
+        await RevokeSessionsForUsersAsync(userIds, reason, cancellationToken);
     }
 
-    private async Task RevokeTokensForUsersAsync(
+    private async Task RevokeSessionsForUsersAsync(
         List<int> userIds,
         string reason,
         CancellationToken cancellationToken
@@ -537,6 +537,16 @@ public sealed class AuthorizationAdminService(
         }
 
         var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        var sessions = await context
+            .UserSessions.Where(s => userIds.Contains(s.UserId) && s.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var session in sessions)
+        {
+            session.RevokedAtUtc = now;
+            session.RevocationReason = reason;
+        }
 
         var tokens = await context
             .RefreshTokens.Where(t => userIds.Contains(t.UserId) && t.RevokedAtUtc == null)
