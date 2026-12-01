@@ -5,6 +5,7 @@ using ErpMes.Domain.Authorization;
 using ErpMes.Domain.Common;
 using ErpMes.Domain.Erp.Customers;
 using ErpMes.Domain.Erp.Suppliers;
+using ErpMes.Domain.Mes.Processes;
 using Microsoft.EntityFrameworkCore;
 
 namespace ErpMes.Infrastructure.Persistence;
@@ -30,6 +31,10 @@ public class ErpMesDbContext(DbContextOptions<ErpMesDbContext> options)
     public DbSet<SupplierContact> SupplierContacts => Set<SupplierContact>();
     public DbSet<SupplierCertification> SupplierCertifications => Set<SupplierCertification>();
     public DbSet<SupplierBankAccount> SupplierBankAccounts => Set<SupplierBankAccount>();
+
+    public DbSet<Process> Processes => Set<Process>();
+    public DbSet<ProcessOperator> ProcessOperators => Set<ProcessOperator>();
+    public DbSet<Operator> Operators => Set<Operator>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

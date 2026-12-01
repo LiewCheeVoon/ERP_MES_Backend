@@ -1,4 +1,5 @@
 using ErpMes.Domain.Auth;
+using ErpMes.Domain.Mes.Processes;
 using ErpMes.Infrastructure.Persistence;
 using ErpMes.Infrastructure.Persistence.Seed;
 using ErpMes.Infrastructure.Security;
@@ -26,6 +27,7 @@ public static class TestDataSeeder
         );
 
         await seeder.SeedAsync(cancellationToken);
+        await EnsureProcessOperatorsAsync(context, cancellationToken);
 
         var viewerRole = await context.Roles.SingleAsync(
             role => role.NormalizedName == "VIEWER",
@@ -61,6 +63,40 @@ public static class TestDataSeeder
         await context.SaveChangesAsync(cancellationToken);
 
         context.UserRoles.Add(new AppUserRole { UserId = viewer.Id, RoleId = viewerRole.Id });
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task EnsureProcessOperatorsAsync(
+        ErpMesDbContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await context.Operators.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        context.Operators.AddRange(
+            new Operator
+            {
+                OperatorCode = "OP-001",
+                OperatorName = "Ahmad Zaki",
+                IsActive = true,
+            },
+            new Operator
+            {
+                OperatorCode = "OP-002",
+                OperatorName = "Lim Wei Sheng",
+                IsActive = true,
+            },
+            new Operator
+            {
+                OperatorCode = "OP-003",
+                OperatorName = "Siti Nurhaliza",
+                IsActive = true,
+            }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
     }
 }

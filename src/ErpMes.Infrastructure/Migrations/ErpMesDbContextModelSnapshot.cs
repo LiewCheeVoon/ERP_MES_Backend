@@ -1537,6 +1537,245 @@ namespace ErpMes.Infrastructure.Migrations
                     b.ToTable("ERP_SUPPLIER_CONTACTS", (string)null);
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Mes.Processes.Operator", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("IS_ACTIVE");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("OperatorCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("OPERATOR_CODE");
+
+                    b.Property<string>("OperatorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("OPERATOR_NAME");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_MES_OPERATORS");
+
+                    b.HasIndex("OperatorCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MES_OPERATORS_OPERATOR_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.HasIndex("OperatorName")
+                        .HasDatabaseName("IX_MES_OPERATORS_OPERATOR_NAME");
+
+                    b.ToTable("MES_OPERATORS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Mes.Processes.Process", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("ProcessCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("PROCESS_CODE");
+
+                    b.Property<string>("ProcessDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("PROCESS_DESCRIPTION");
+
+                    b.Property<string>("ProcessName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("PROCESS_NAME");
+
+                    b.Property<decimal>("ProductionUnits")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("PRODUCTION_UNITS");
+
+                    b.Property<decimal>("SettingTimeMin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("SETTING_TIME_MIN");
+
+                    b.Property<bool>("SetupRequired")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("SETUP_REQUIRED");
+
+                    b.Property<decimal>("TimeRequiredMin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("TIME_REQUIRED_MIN");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_MES_PROCESSES");
+
+                    b.HasIndex("ProcessCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MES_PROCESSES_PROCESS_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.HasIndex("ProcessName")
+                        .HasDatabaseName("IX_MES_PROCESSES_PROCESS_NAME");
+
+                    b.ToTable("MES_PROCESSES", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Mes.Processes.ProcessOperator", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<int>("OperatorId")
+                        .HasColumnType("int")
+                        .HasColumnName("OPERATOR_ID");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int")
+                        .HasColumnName("PROCESS_ID");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("SORT_ORDER");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_MES_PROCESS_OPERATORS");
+
+                    b.HasIndex("OperatorId")
+                        .HasDatabaseName("IX_MES_PROCESS_OPERATORS_OPERATOR_ID");
+
+                    b.HasIndex("ProcessId")
+                        .HasDatabaseName("IX_MES_PROCESS_OPERATORS_PROCESS_ID");
+
+                    b.HasIndex("ProcessId", "OperatorId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MES_PROCESS_OPERATORS_PROCESS_OPERATOR")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("MES_PROCESS_OPERATORS", (string)null);
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.AppUserRole", b =>
                 {
                     b.HasOne("ErpMes.Domain.Auth.AppRole", "Role")
@@ -1683,6 +1922,27 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("Supplier");
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Mes.Processes.ProcessOperator", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Mes.Processes.Operator", "Operator")
+                        .WithMany()
+                        .HasForeignKey("OperatorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MES_PROCESS_OPERATORS_MES_OPERATORS_OPERATOR_ID");
+
+                    b.HasOne("ErpMes.Domain.Mes.Processes.Process", "Process")
+                        .WithMany("Operators")
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_MES_PROCESS_OPERATORS_MES_PROCESSES_PROCESS_ID");
+
+                    b.Navigation("Operator");
+
+                    b.Navigation("Process");
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.AppRole", b =>
                 {
                     b.Navigation("RoleEntitlements");
@@ -1728,6 +1988,11 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("Certifications");
 
                     b.Navigation("Contacts");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Mes.Processes.Process", b =>
+                {
+                    b.Navigation("Operators");
                 });
 #pragma warning restore 612, 618
         }

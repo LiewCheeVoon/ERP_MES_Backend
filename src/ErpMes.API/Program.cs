@@ -157,6 +157,9 @@ if (app.Environment.IsDevelopment())
 
     var supplierSeeder = scope.ServiceProvider.GetRequiredService<SupplierSeeder>();
     await supplierSeeder.SeedAsync();
+
+    var processSeeder = scope.ServiceProvider.GetRequiredService<ProcessSeeder>();
+    await processSeeder.SeedAsync();
 }
 
 app.UseExceptionHandler();

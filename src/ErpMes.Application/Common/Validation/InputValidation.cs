@@ -85,4 +85,19 @@ public static class InputValidation
 
         return code is null ? "MYR" : code.ToUpperInvariant();
     }
+
+    public static decimal RequireNonNegative(decimal value, string label)
+    {
+        if (value < 0)
+        {
+            throw new ValidationException($"{label} cannot be negative.");
+        }
+
+        if (value > 999_999_999.99m)
+        {
+            throw new ValidationException($"{label} cannot exceed 999,999,999.99.");
+        }
+
+        return value;
+    }
 }

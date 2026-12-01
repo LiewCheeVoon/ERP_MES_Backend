@@ -65,7 +65,7 @@ See [AGENTS.md](AGENTS.md) for project conventions (naming, soft delete, entitle
    - Swagger: <http://localhost:5152/swagger>
    - Health: <http://localhost:5152/health>
 
-In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`) and three demo suppliers (`S-2001`–`S-2003`) when their tables are empty.
+In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`), three demo suppliers (`S-2001`–`S-2003`), six operators (`OP-001`–`OP-006`), and ten demo processes (`PTX`–`TY`) when their tables are empty.
 
 ## Authentication
 
@@ -133,6 +133,28 @@ Manages supplier accounts with their purchasing profile, payment terms, contacts
 - Validation rejects malformed emails and payment methods/terms outside the supported lists; `industry`, `state`, and `country` are free text.
 - `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
 
+## Process Maintenance module
+
+Manages the production process master: process codes, names, descriptions, performance benchmarks, setup/setting time, and the operators qualified for each process. Operators are seeded reference data for the demo; there is no operator administration API yet.
+
+| Endpoint | Entitlement | Purpose |
+| --- | --- | --- |
+| `GET /api/processes?search=&page=1&pageSize=20` | `mes.processes.read` | Paged list; search matches process code, name, and description |
+| `GET /api/processes/operators` | `mes.processes.read` | Active operators for the operator picker |
+| `GET /api/processes/{id}` | `mes.processes.read` | Process with its assigned operators |
+| `POST /api/processes` | `mes.processes.write` | Create; returns `201` and a `Location` header |
+| `PUT /api/processes/{id}` | `mes.processes.write` | Update the process and its operator assignments |
+| `DELETE /api/processes/{id}` | `mes.processes.write` | Soft delete the process and its assignments; the code can be reused |
+
+- Tables: `MES_PROCESSES`, `MES_PROCESS_OPERATORS`, `MES_OPERATORS`.
+- Process codes are trimmed, upper-cased, and unique among non-deleted rows (`409` on duplicates).
+- Page size defaults to 20 (matching the reference screen) and is capped at 100.
+- The performance benchmark is `productionUnits ÷ timeRequiredMin`, returned as `N units / minute` and left blank when the time is zero.
+- Operators are written with the process as one aggregate list; duplicate ids, unknown ids, and inactive operators are rejected.
+- Setting minutes are forced to `0` when setup is not required, and negative measurements are rejected.
+- `DELETE` soft-deletes the process and its operator assignments, freeing the code for reuse.
+- `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
+
 ## Tests
 
 The suite uses xUnit:
@@ -140,8 +162,8 @@ The suite uses xUnit:
 | Project | Coverage |
 | --- | --- |
 | `tests/ErpMes.DependencyInjection.Tests` | Service graph, lifetimes, option validation (no database) |
-| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, `SupplierService`, sessions, entitlements |
-| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, suppliers, 401/403, admin guardrails |
+| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, `SupplierService`, `ProcessService`, sessions, entitlements |
+| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, suppliers, processes, 401/403, admin guardrails |
 
 Database-backed tests create a unique `ErpMesTests_{guid}` database on the local default SQL Server instance `(local)` and drop it afterwards. The configured login must be able to create and drop databases. To use another server, set:
 

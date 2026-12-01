@@ -2,6 +2,7 @@ using ErpMes.Domain.Auth;
 using ErpMes.Domain.Authorization;
 using ErpMes.Domain.Erp.Customers;
 using ErpMes.Domain.Erp.Suppliers;
+using ErpMes.Domain.Mes.Processes;
 using Microsoft.EntityFrameworkCore;
 
 namespace ErpMes.Application.Common.Interfaces;
@@ -26,6 +27,10 @@ public interface IErpMesDbContext
     DbSet<SupplierContact> SupplierContacts { get; }
     DbSet<SupplierCertification> SupplierCertifications { get; }
     DbSet<SupplierBankAccount> SupplierBankAccounts { get; }
+
+    DbSet<Process> Processes { get; }
+    DbSet<ProcessOperator> ProcessOperators { get; }
+    DbSet<Operator> Operators { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

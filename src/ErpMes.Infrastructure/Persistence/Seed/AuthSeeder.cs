@@ -35,6 +35,8 @@ public sealed class AuthSeeder(
         ("mes", Entitlements.WorkOrdersRead, "Read work orders"),
         ("mes", Entitlements.WorkOrdersWrite, "Manage work orders"),
         ("mes", Entitlements.WorkOrdersRelease, "Release work orders"),
+        ("mes", Entitlements.ProcessesRead, "Read processes"),
+        ("mes", Entitlements.ProcessesWrite, "Manage processes"),
     };
 
     private static readonly (string Name, string Description, string[] Codes)[] RoleDefinitions =
@@ -54,6 +56,8 @@ public sealed class AuthSeeder(
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
+                Entitlements.ProcessesRead,
+                Entitlements.ProcessesWrite,
             }
         ),
         (
@@ -70,6 +74,8 @@ public sealed class AuthSeeder(
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
                 Entitlements.WorkOrdersRelease,
+                Entitlements.ProcessesRead,
+                Entitlements.ProcessesWrite,
             }
         ),
         (
@@ -82,6 +88,7 @@ public sealed class AuthSeeder(
                 Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
                 Entitlements.WorkOrdersWrite,
+                Entitlements.ProcessesRead,
             }
         ),
         (
@@ -93,6 +100,7 @@ public sealed class AuthSeeder(
                 Entitlements.CustomersRead,
                 Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
+                Entitlements.ProcessesRead,
             }
         ),
         (
@@ -104,6 +112,7 @@ public sealed class AuthSeeder(
                 Entitlements.CustomersRead,
                 Entitlements.SuppliersRead,
                 Entitlements.WorkOrdersRead,
+                Entitlements.ProcessesRead,
             }
         ),
     };

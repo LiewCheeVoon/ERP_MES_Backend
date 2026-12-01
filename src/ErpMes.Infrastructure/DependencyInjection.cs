@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<AuthSeeder>();
         services.AddScoped<CustomerSeeder>();
         services.AddScoped<SupplierSeeder>();
+        services.AddScoped<ProcessSeeder>();
 
         return services;
     }

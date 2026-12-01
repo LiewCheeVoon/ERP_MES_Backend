@@ -20,4 +20,7 @@ public static class Entitlements
     public const string WorkOrdersRead = "mes.workorders.read";
     public const string WorkOrdersWrite = "mes.workorders.write";
     public const string WorkOrdersRelease = "mes.workorders.release";
+
+    public const string ProcessesRead = "mes.processes.read";
+    public const string ProcessesWrite = "mes.processes.write";
 }

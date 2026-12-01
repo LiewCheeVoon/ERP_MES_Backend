@@ -9,6 +9,7 @@ using ErpMes.Application.Common.Abstractions;
 using ErpMes.Application.Common.Interfaces;
 using ErpMes.Application.Erp.Customers;
 using ErpMes.Application.Erp.Suppliers;
+using ErpMes.Application.Mes.Processes;
 using ErpMes.Infrastructure;
 using ErpMes.Infrastructure.Persistence;
 using ErpMes.Infrastructure.Persistence.Interceptors;
@@ -40,10 +41,12 @@ public sealed class DependencyInjectionTests
         Assert.NotNull(services.GetRequiredService<IAuthorizationAdminService>());
         Assert.NotNull(services.GetRequiredService<ICustomerService>());
         Assert.NotNull(services.GetRequiredService<ISupplierService>());
+        Assert.NotNull(services.GetRequiredService<IProcessService>());
         Assert.NotNull(services.GetRequiredService<IErpMesDbContext>());
         Assert.NotNull(services.GetRequiredService<ErpMesDbContext>());
         Assert.NotNull(services.GetRequiredService<AuthSeeder>());
         Assert.NotNull(services.GetRequiredService<SupplierSeeder>());
+        Assert.NotNull(services.GetRequiredService<ProcessSeeder>());
         Assert.NotNull(services.GetRequiredService<ICurrentUserService>());
         Assert.NotNull(services.GetRequiredService<AuditableEntityInterceptor>());
     }
@@ -73,10 +76,12 @@ public sealed class DependencyInjectionTests
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<IAuthorizationAdminService>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<ICustomerService>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<ISupplierService>(services));
+        Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<IProcessService>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<IErpMesDbContext>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<ErpMesDbContext>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<AuthSeeder>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<SupplierSeeder>(services));
+        Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<ProcessSeeder>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<ICurrentUserService>(services));
         Assert.Equal(ServiceLifetime.Scoped, LifetimeOf<AuditableEntityInterceptor>(services));
 
