@@ -52,7 +52,7 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 - Cross-cutting services (`ICurrentUserService`, `IPasswordHasher`, `IJwtTokenService`, `AuthSeeder`) are registered in `AddApplication` / `AddInfrastructure` / `AddAuthInfrastructure`.
 - All options are registered and validated in `ErpMes.API/Configuration/AuthOptionsRegistration.cs` (`AddAuthOptions`). Add new options and `ValidateOnStart` rules there.
 - `ErpMesDbContext` and `DbContextOptions<ErpMesDbContext>` must stay **scoped**: `AuditableEntityInterceptor` depends on the scoped `ICurrentUserService`. A singleton options lifetime would capture the first request's user.
-- `tests/ErpMes.DependencyInjection.Tests` validates the graph, lifetimes, and option rules. Run `dotnet test` after DI changes.
+- `tests/ErpMes.DependencyInjection.Tests` validates the graph, lifetimes, and option rules. `tests/ErpMes.Application.Tests` and `tests/ErpMes.API.Tests` cover auth/admin behavior. Run `dotnet test` after changes.
 
 ## 6. Authentication & Entitlements
 
@@ -70,3 +70,12 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 - **JSON:** `camelCase`; never expose EF entities — map to request/response DTOs.
 - **Async:** all controllers/EF queries use `async`/`await` + `CancellationToken`; `AsNoTracking()` for read-only queries.
 - JWT bearer + Swagger Bearer security are wired in `Program.cs`; `UseAuthentication()` runs before `UseAuthorization()`.
+
+## 8. Tests
+
+- `dotnet test` runs all suites.
+- Database-backed tests (`ErpMes.Application.Tests`, `ErpMes.API.Tests`) create and drop a unique `ErpMesTests_*` database on the local default instance `(local)`.
+- Override the server with `ERPMES_TEST_SQL_CONNECTION_STRING`; the fixture appends a unique database name and drops it on dispose.
+- `ErpMes.DependencyInjection.Tests` needs no database.
+- Database tests run serially in the `Database` collection and reset via Respawn between tests.
+- `ErpMes.Testing` is a shared non-test library with the SQL Server fixture, option config, and seed helpers.

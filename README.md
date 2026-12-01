@@ -91,6 +91,23 @@ Users receive roles; roles receive entitlements such as `erp.products.read`. End
 
 Maintenance endpoints under `/api/admin` manage applications, entitlements, and role assignments. Entitlement codes are immutable after creation; disable via `IsActive = false` instead of deleting.
 
+## Tests
+
+The suite uses xUnit:
+
+| Project | Coverage |
+| --- | --- |
+| `tests/ErpMes.DependencyInjection.Tests` | Service graph, lifetimes, option validation (no database) |
+| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, sessions, entitlements |
+| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, 401/403, admin guardrails |
+
+Database-backed tests create a unique `ErpMesTests_{guid}` database on the local default SQL Server instance `(local)` and drop it afterwards. The configured login must be able to create and drop databases. To use another server, set:
+
+```powershell
+$env:ERPMES_TEST_SQL_CONNECTION_STRING = "Server=<host>;Database=master;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet test
+```
+
 ## Common commands
 
 | Task | Command |

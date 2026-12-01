@@ -6,6 +6,9 @@
     <Project Path="src/ErpMes.Infrastructure/ErpMes.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ErpMes.API.Tests/ErpMes.API.Tests.csproj" />
+    <Project Path="tests/ErpMes.Application.Tests/ErpMes.Application.Tests.csproj" />
     <Project Path="tests/ErpMes.DependencyInjection.Tests/ErpMes.DependencyInjection.Tests.csproj" />
+    <Project Path="tests/ErpMes.Testing/ErpMes.Testing.csproj" />
   </Folder>
 </Solution>
