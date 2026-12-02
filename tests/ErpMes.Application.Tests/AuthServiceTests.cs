@@ -295,6 +295,69 @@ public sealed class AuthServiceTests(SqlServerFixture fixture) : DatabaseTestBas
         );
     }
 
+    [Fact]
+    public async Task IsSessionActive_ReturnsTrueForActiveSession()
+    {
+        await using var context = Fixture.CreateContext();
+        var auth = TestAuthServiceFactory.Create(context, TimeProvider);
+
+        await auth.LoginAsync(Login(TestOptions.AdminUserName, TestOptions.AdminPassword), null);
+
+        var userId = await GetUserIdAsync(context, TestOptions.AdminUserName);
+        var sessionId = await context.UserSessions.Select(session => session.Id).SingleAsync();
+
+        Assert.True(await auth.IsSessionActiveAsync(sessionId, userId));
+    }
+
+    [Fact]
+    public async Task IsSessionActive_ReturnsFalseAfterLogout()
+    {
+        await using var context = Fixture.CreateContext();
+        var auth = TestAuthServiceFactory.Create(context, TimeProvider);
+
+        var login = await auth.LoginAsync(
+            Login(TestOptions.AdminUserName, TestOptions.AdminPassword),
+            null
+        );
+
+        var userId = await GetUserIdAsync(context, TestOptions.AdminUserName);
+        var sessionId = await context.UserSessions.Select(session => session.Id).SingleAsync();
+
+        await auth.LogoutAsync(login.RefreshToken, null);
+
+        Assert.False(await auth.IsSessionActiveAsync(sessionId, userId));
+    }
+
+    [Fact]
+    public async Task IsSessionActive_ReturnsFalseForAnotherUser()
+    {
+        await using var context = Fixture.CreateContext();
+        var auth = TestAuthServiceFactory.Create(context, TimeProvider);
+
+        await auth.LoginAsync(Login(TestOptions.AdminUserName, TestOptions.AdminPassword), null);
+
+        var sessionId = await context.UserSessions.Select(session => session.Id).SingleAsync();
+        var viewerId = await GetUserIdAsync(context, TestOptions.ViewerUserName);
+
+        Assert.False(await auth.IsSessionActiveAsync(sessionId, viewerId));
+    }
+
+    [Fact]
+    public async Task IsSessionActive_ReturnsFalseAfterSessionExpires()
+    {
+        await using var context = Fixture.CreateContext();
+        var auth = TestAuthServiceFactory.Create(context, TimeProvider);
+
+        await auth.LoginAsync(Login(TestOptions.AdminUserName, TestOptions.AdminPassword), null);
+
+        var userId = await GetUserIdAsync(context, TestOptions.AdminUserName);
+        var sessionId = await context.UserSessions.Select(session => session.Id).SingleAsync();
+
+        TimeProvider.Advance(TimeSpan.FromMinutes(TestOptions.Auth().SessionLifetimeMinutes + 1));
+
+        Assert.False(await auth.IsSessionActiveAsync(sessionId, userId));
+    }
+
     private static LoginRequest Login(string userName, string password) =>
         new() { UserName = userName, Password = password };
 }

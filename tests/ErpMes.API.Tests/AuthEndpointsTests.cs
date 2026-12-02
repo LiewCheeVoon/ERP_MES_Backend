@@ -236,4 +236,54 @@ public sealed class AuthEndpointsTests(SqlServerFixture fixture) : ApiTestBase(f
         var response = await client.PostAsync("/api/auth/refresh", null);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    [Fact]
+    public async Task RevokedSession_RejectsAccessTokenImmediately()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+
+        var login = await LoginAsync(
+            client,
+            TestOptions.AdminUserName,
+            TestOptions.AdminPassword
+        );
+        Authorize(client, login.AccessToken);
+
+        // The token works while the session is active.
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/auth/me")).StatusCode);
+
+        await using (var context = Fixture.CreateContext())
+        {
+            var session = await context.UserSessions.SingleAsync();
+            session.RevokedAtUtc = DateTime.UtcNow;
+            session.RevocationReason = "Test revocation.";
+            await context.SaveChangesAsync();
+        }
+
+        var response = await client.GetAsync("/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task LogoutAll_RejectsExistingAccessToken()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+
+        var login = await LoginAsync(
+            client,
+            TestOptions.AdminUserName,
+            TestOptions.AdminPassword
+        );
+        Authorize(client, login.AccessToken);
+
+        var logoutResponse = await client.PostAsync("/api/auth/logout-all", null);
+        Assert.Equal(HttpStatusCode.NoContent, logoutResponse.StatusCode);
+
+        var response = await client.GetAsync("/api/auth/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 }

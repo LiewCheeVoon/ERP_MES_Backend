@@ -23,7 +23,7 @@ public static class DependencyInjection
             (serviceProvider, options) =>
             {
                 options
-                    .UseSqlServer(connectionString)
+                    .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure())
                     .UseUpperSnakeCaseNamingConvention()
                     .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>());
             },

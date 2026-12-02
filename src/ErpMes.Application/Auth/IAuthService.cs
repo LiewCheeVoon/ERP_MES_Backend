@@ -29,4 +29,15 @@ public interface IAuthService
     );
 
     Task<AuthUserDto?> GetUserAsync(int userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns true when the session still exists, belongs to the user, and has not been
+    /// revoked or expired. Used to enforce revocation on access tokens that are still within
+    /// their own lifetime window.
+    /// </summary>
+    Task<bool> IsSessionActiveAsync(
+        int sessionId,
+        int userId,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -155,6 +155,35 @@ public sealed class DependencyInjectionTests
         Assert.Contains("SessionLifetimeMinutes", exception.Message);
     }
 
+    [Fact]
+    public void AuthOptions_RejectSameSiteNoneWithoutSecureCookie()
+    {
+        using var provider = BuildServices(
+                BuildConfiguration(refreshCookieSameSite: "None", refreshCookieSecure: false)
+            )
+            .BuildServiceProvider();
+
+        var exception = Assert.Throws<OptionsValidationException>(() =>
+            provider.GetRequiredService<IOptions<AuthOptions>>().Value
+        );
+
+        Assert.Contains("RefreshCookieSameSite", exception.Message);
+    }
+
+    [Fact]
+    public void AuthOptions_AllowSameSiteNoneWithSecureCookie()
+    {
+        using var provider = BuildServices(
+                BuildConfiguration(refreshCookieSameSite: "None", refreshCookieSecure: true)
+            )
+            .BuildServiceProvider();
+
+        var options = provider.GetRequiredService<IOptions<AuthOptions>>().Value;
+
+        Assert.True(options.RefreshCookieSecure);
+        Assert.Equal("None", options.RefreshCookieSameSite);
+    }
+
     private static ServiceProvider BuildProvider(
         string? signingKey = null,
         int sessionLifetimeMinutes = 240
@@ -194,7 +223,9 @@ public sealed class DependencyInjectionTests
 
     private static IConfiguration BuildConfiguration(
         string? signingKey = null,
-        int sessionLifetimeMinutes = 240
+        int sessionLifetimeMinutes = 240,
+        string refreshCookieSameSite = "Lax",
+        bool refreshCookieSecure = false
     )
     {
         var values = new Dictionary<string, string?>
@@ -210,8 +241,8 @@ public sealed class DependencyInjectionTests
             ["Auth:LockoutMinutes"] = "15",
             ["Auth:RefreshCookieName"] = "erpmes.refresh_token",
             ["Auth:RefreshCookiePath"] = "/api/auth",
-            ["Auth:RefreshCookieSecure"] = "false",
-            ["Auth:RefreshCookieSameSite"] = "Lax",
+            ["Auth:RefreshCookieSecure"] = refreshCookieSecure ? "true" : "false",
+            ["Auth:RefreshCookieSameSite"] = refreshCookieSameSite,
             ["Seed:AdminUserName"] = "admin",
             ["Seed:AdminEmail"] = "admin@erpmes.local",
             ["Seed:AdminDisplayName"] = "System Administrator",

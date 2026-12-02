@@ -266,6 +266,24 @@ public sealed class AuthService(
         return await BuildUserDtoAsync(user, cancellationToken);
     }
 
+    public Task<bool> IsSessionActiveAsync(
+        int sessionId,
+        int userId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        return context.UserSessions.AnyAsync(
+            session =>
+                session.Id == sessionId
+                && session.UserId == userId
+                && session.RevokedAtUtc == null
+                && session.ExpiresAtUtc > now,
+            cancellationToken
+        );
+    }
+
     private async Task<AuthResult> IssueTokensAsync(
         AppUser user,
         AppUserSession session,

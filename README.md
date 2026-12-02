@@ -79,7 +79,7 @@ In Development the API seeds applications, entitlements, roles, and an `admin` u
 
 Sessions have an **absolute lifetime** (`Auth:SessionLifetimeMinutes`, default `240` = 4 hours). Refresh rotation never extends a session past that point. Access tokens live 15 minutes and are clamped to the session end. Refresh tokens are stored as hashes and are limited to `Auth:RefreshTokenDays`; the login response includes `sessionExpiresAtUtc` so the SPA can schedule re-login.
 
-Logout ends the current session. `POST /api/auth/logout-all` (authenticated) ends every session for the current user, which is useful for “sign out everywhere” after a lost device or suspected compromise. Access tokens are stateless, so a token already issued can remain valid for up to its 15-minute lifetime.
+Logout ends the current session. `POST /api/auth/logout-all` (authenticated) ends every session for the current user, which is useful for “sign out everywhere” after a lost device or suspected compromise. Because the JWT handler re-validates the session (`sid`) on every authenticated request, a revoked session rejects its access token on the next call instead of waiting for the 15-minute token to expire.
 
 ## Authorization
 

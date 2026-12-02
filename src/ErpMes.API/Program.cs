@@ -6,6 +6,7 @@ using ErpMes.API.Common;
 using ErpMes.API.Common.ExceptionHandling;
 using ErpMes.API.Configuration;
 using ErpMes.Application;
+using ErpMes.Application.Auth;
 using ErpMes.Application.Auth.Options;
 using ErpMes.Application.Common.Interfaces;
 using ErpMes.Infrastructure;
@@ -13,6 +14,7 @@ using ErpMes.Infrastructure.Persistence;
 using ErpMes.Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
@@ -56,6 +58,22 @@ if (Encoding.UTF8.GetByteCount(jwtOptions.SigningKey) < 32)
     throw new InvalidOperationException("Jwt:SigningKey must be at least 32 bytes long.");
 }
 
+var configuredAuthOptions =
+    builder.Configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>()
+    ?? new AuthOptions();
+
+// The refresh cookie must never travel in clear text outside Development and Testing.
+if (
+    !builder.Environment.IsDevelopment()
+    && !builder.Environment.IsEnvironment("Testing")
+    && !configuredAuthOptions.RefreshCookieSecure
+)
+{
+    throw new InvalidOperationException(
+        "Auth:RefreshCookieSecure must be true outside Development and Testing."
+    );
+}
+
 builder
     .Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -78,6 +96,34 @@ builder
             ClockSkew = TimeSpan.FromSeconds(jwtOptions.ClockSkewSeconds),
             NameClaimType = "name",
             RoleClaimType = "role",
+        };
+
+        // A session can be revoked (logout, logout-all, role or entitlement changes) before
+        // the access token expires, so confirm the session is still active on every request.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sessionClaim = context.Principal?.FindFirst("sid")?.Value;
+                var userClaim = context.Principal?.FindFirst("sub")?.Value;
+
+                if (
+                    !int.TryParse(sessionClaim, out var sessionId)
+                    || !int.TryParse(userClaim, out var userId)
+                )
+                {
+                    context.Fail("The access token is missing a valid session.");
+                    return;
+                }
+
+                var authService = context
+                    .HttpContext.RequestServices.GetRequiredService<IAuthService>();
+
+                if (!await authService.IsSessionActiveAsync(sessionId, userId))
+                {
+                    context.Fail("The session is no longer active.");
+                }
+            },
         };
     });
 
@@ -149,6 +195,30 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 
     using var scope = app.Services.CreateScope();
+
+    var dbContext = scope.ServiceProvider.GetRequiredService<ErpMesDbContext>();
+
+    try
+    {
+        var pendingMigrations = (await dbContext.Database.GetPendingMigrationsAsync()).ToList();
+
+        if (pendingMigrations.Count > 0)
+        {
+            app.Logger.LogWarning(
+                "Database has {Count} pending migration(s): {Migrations}. Run 'dotnet ef database update' if the schema is out of date.",
+                pendingMigrations.Count,
+                string.Join(", ", pendingMigrations)
+            );
+        }
+    }
+    catch (Exception exception)
+    {
+        app.Logger.LogWarning(
+            exception,
+            "Could not determine pending migrations. Verify 'DefaultConnection' and that the database is reachable."
+        );
+    }
+
     var seeder = scope.ServiceProvider.GetRequiredService<AuthSeeder>();
     await seeder.SeedAsync();
 
@@ -168,6 +238,8 @@ if (!app.Environment.IsEnvironment("Testing"))
 {
     app.UseHttpsRedirection();
 }
+
+app.UseRouting();
 
 app.UseCors("AllowReactDev");
 

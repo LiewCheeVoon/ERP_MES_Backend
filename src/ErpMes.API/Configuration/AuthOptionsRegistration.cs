@@ -69,6 +69,15 @@ public static class AuthOptionsRegistration
                 ),
                 "Auth:RefreshCookieSameSite must be Lax, Strict, or None."
             )
+            .Validate(
+                o =>
+                    !string.Equals(
+                        o.RefreshCookieSameSite,
+                        "None",
+                        StringComparison.OrdinalIgnoreCase
+                    ) || o.RefreshCookieSecure,
+                "Auth:RefreshCookieSecure must be true when RefreshCookieSameSite is None."
+            )
             .ValidateOnStart();
 
         services
