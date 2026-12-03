@@ -28,8 +28,39 @@ See [AGENTS.md](AGENTS.md) for project conventions (naming, soft delete, entitle
 ## Prerequisites
 
 - .NET 10 SDK
-- SQL Server reachable through the local default instance `(local)` (`.\SQLEXPRESS` is not assumed)
+- A reachable SQL Server instance (the Development default is the local default instance `(local)`; see [Database configuration](#database-configuration))
 - `dotnet-ef` 10.0.x
+
+## Database configuration
+
+The API reads a single connection string, `ConnectionStrings:DefaultConnection`, through the standard .NET configuration stack — so any SQL Server instance (local default, `.\SQLEXPRESS`, a named or remote instance, or Azure SQL) works without code changes.
+
+The Development default (`appsettings.Development.json`) points at the local default instance with Windows authentication:
+
+```
+Server=(local);Database=ErpMesDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true
+```
+
+Override it with any of the standard mechanisms (highest precedence first):
+
+| Mechanism | Example |
+| --- | --- |
+| Environment variable | `ConnectionStrings__DefaultConnection="Server=.\SQLEXPRESS;Database=ErpMesDb;Trusted_Connection=True;TrustServerCertificate=True"` |
+| User-secret | `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<value>" --project src/ErpMes.API` |
+| `appsettings.<Environment>.json` | Edit the `ConnectionStrings:DefaultConnection` value |
+| Command line | `dotnet run --project src/ErpMes.API --ConnectionStrings:DefaultConnection="<value>"` |
+
+Examples for other common targets:
+
+| Target | Connection string |
+| --- | --- |
+| SQL Server Express | `Server=.\SQLEXPRESS;Database=ErpMesDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` |
+| Named instance | `Server=localhost\INSTANCE;Database=ErpMesDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true` |
+| Remote / SQL login | `Server=db.example.com;Database=ErpMesDb;User ID=erpmes;Password=<password>;TrustServerCertificate=True;MultipleActiveResultSets=true` |
+
+Only Development ships with a default connection string. For other environments (`Production`, `Staging`, etc.) provide `ConnectionStrings:DefaultConnection` via environment variable, user-secret, or `appsettings.Production.json` — otherwise startup fails fast with `Connection string 'DefaultConnection' is not configured.`
+
+The database-backed test suite resolves its server independently: it defaults to `(local)` and can be redirected with `ERPMES_TEST_SQL_CONNECTION_STRING` (see [Tests](#tests)).
 
 ## Getting started
 
