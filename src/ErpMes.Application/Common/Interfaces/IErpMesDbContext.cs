@@ -1,6 +1,7 @@
 using ErpMes.Domain.Auth;
 using ErpMes.Domain.Authorization;
 using ErpMes.Domain.Erp.Customers;
+using ErpMes.Domain.Erp.MasterCards;
 using ErpMes.Domain.Erp.Suppliers;
 using ErpMes.Domain.Mes.Processes;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,14 @@ public interface IErpMesDbContext
     DbSet<Process> Processes { get; }
     DbSet<ProcessOperator> ProcessOperators { get; }
     DbSet<Operator> Operators { get; }
+
+    DbSet<MasterCard> MasterCards { get; }
+    DbSet<MasterCardRevision> MasterCardRevisions { get; }
+    DbSet<MasterCardProcessStep> MasterCardProcessSteps { get; }
+    DbSet<MasterCardPrice> MasterCardPrices { get; }
+    DbSet<MasterCardPriceHistory> MasterCardPriceHistories { get; }
+    DbSet<BoxType> BoxTypes { get; }
+    DbSet<Uom> Uoms { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

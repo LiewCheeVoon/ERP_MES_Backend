@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<CustomerSeeder>();
         services.AddScoped<SupplierSeeder>();
         services.AddScoped<ProcessSeeder>();
+        services.AddScoped<MasterCardSeeder>();
 
         return services;
     }

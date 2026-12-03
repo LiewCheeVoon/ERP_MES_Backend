@@ -17,6 +17,11 @@ public static class Entitlements
     public const string SuppliersRead = "erp.suppliers.read";
     public const string SuppliersWrite = "erp.suppliers.write";
 
+    public const string MasterCardsRead = "erp.mastercards.read";
+    public const string MasterCardsWrite = "erp.mastercards.write";
+    public const string MasterCardsPricingRead = "erp.mastercards.pricing.read";
+    public const string MasterCardsPricingWrite = "erp.mastercards.pricing.write";
+
     public const string WorkOrdersRead = "mes.workorders.read";
     public const string WorkOrdersWrite = "mes.workorders.write";
     public const string WorkOrdersRelease = "mes.workorders.release";

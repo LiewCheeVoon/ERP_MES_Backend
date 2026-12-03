@@ -9,7 +9,7 @@
   - `ErpMes.Application` — use cases, DTOs, options, interfaces (`IErpMesDbContext`, `ICurrentUserService`), exceptions.
   - `ErpMes.Infrastructure` — `ErpMesDbContext`, `IEntityTypeConfiguration<T>` mappings, interceptor, migrations, seeder, JWT/password services.
   - `ErpMes.API` — controllers, auth/authorization wiring, `Program.cs`.
-- Today the only vertical slices are `Auth`, `Authorization`, `Erp/Customers`, `Erp/Suppliers`, and `Mes/Processes`. There are no other `Mes` folders yet — add them under each project when business entities land.
+- Today the vertical slices are `Auth`, `Authorization`, `Erp/Customers`, `Erp/Suppliers`, `Erp/MasterCards`, and `Mes/Processes`. Add new slices under each project when business entities land.
 
 ## 2. Commands
 

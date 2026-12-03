@@ -4,6 +4,7 @@ using ErpMes.Domain.Auth;
 using ErpMes.Domain.Authorization;
 using ErpMes.Domain.Common;
 using ErpMes.Domain.Erp.Customers;
+using ErpMes.Domain.Erp.MasterCards;
 using ErpMes.Domain.Erp.Suppliers;
 using ErpMes.Domain.Mes.Processes;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,14 @@ public class ErpMesDbContext(DbContextOptions<ErpMesDbContext> options)
     public DbSet<Process> Processes => Set<Process>();
     public DbSet<ProcessOperator> ProcessOperators => Set<ProcessOperator>();
     public DbSet<Operator> Operators => Set<Operator>();
+
+    public DbSet<MasterCard> MasterCards => Set<MasterCard>();
+    public DbSet<MasterCardRevision> MasterCardRevisions => Set<MasterCardRevision>();
+    public DbSet<MasterCardProcessStep> MasterCardProcessSteps => Set<MasterCardProcessStep>();
+    public DbSet<MasterCardPrice> MasterCardPrices => Set<MasterCardPrice>();
+    public DbSet<MasterCardPriceHistory> MasterCardPriceHistories => Set<MasterCardPriceHistory>();
+    public DbSet<BoxType> BoxTypes => Set<BoxType>();
+    public DbSet<Uom> Uoms => Set<Uom>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

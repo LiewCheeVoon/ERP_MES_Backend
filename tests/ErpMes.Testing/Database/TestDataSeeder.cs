@@ -1,4 +1,5 @@
 using ErpMes.Domain.Auth;
+using ErpMes.Domain.Erp.MasterCards;
 using ErpMes.Domain.Mes.Processes;
 using ErpMes.Infrastructure.Persistence;
 using ErpMes.Infrastructure.Persistence.Seed;
@@ -28,6 +29,7 @@ public static class TestDataSeeder
 
         await seeder.SeedAsync(cancellationToken);
         await EnsureProcessOperatorsAsync(context, cancellationToken);
+        await EnsureMasterCardLookupsAsync(context, cancellationToken);
 
         var viewerRole = await context.Roles.SingleAsync(
             role => role.NormalizedName == "VIEWER",
@@ -98,5 +100,33 @@ public static class TestDataSeeder
         );
 
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task EnsureMasterCardLookupsAsync(
+        ErpMesDbContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!await context.BoxTypes.AnyAsync(cancellationToken))
+        {
+            context.BoxTypes.AddRange(
+                new BoxType { Code = "CTN", Name = "CARTON" },
+                new BoxType { Code = "5PANEL", Name = "5 PANELS CARTON" },
+                new BoxType { Code = "ABAR", Name = "ANGLEBOARD" }
+            );
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        if (!await context.Uoms.AnyAsync(cancellationToken))
+        {
+            context.Uoms.AddRange(
+                new Uom { Code = "MM" },
+                new Uom { Code = "M" },
+                new Uom { Code = "FT" }
+            );
+
+            await context.SaveChangesAsync(cancellationToken);
+        }
     }
 }

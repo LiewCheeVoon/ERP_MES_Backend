@@ -230,6 +230,9 @@ if (app.Environment.IsDevelopment())
 
     var processSeeder = scope.ServiceProvider.GetRequiredService<ProcessSeeder>();
     await processSeeder.SeedAsync();
+
+    var masterCardSeeder = scope.ServiceProvider.GetRequiredService<MasterCardSeeder>();
+    await masterCardSeeder.SeedAsync();
 }
 
 app.UseExceptionHandler();

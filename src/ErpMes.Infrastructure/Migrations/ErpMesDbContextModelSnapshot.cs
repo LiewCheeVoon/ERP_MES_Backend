@@ -1111,6 +1111,767 @@ namespace ErpMes.Infrastructure.Migrations
                     b.ToTable("ERP_CUSTOMER_CONTACTS", (string)null);
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.BoxType", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("CODE");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("NAME");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_BOX_TYPES");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_BOX_TYPES_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("ERP_MASTER_CARD_BOX_TYPES", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int")
+                        .HasColumnName("CUSTOMER_ID");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("IS_ACTIVE");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("MasterCardCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("MASTER_CARD_CODE");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARDS");
+
+                    b.HasIndex("CustomerId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARDS_CUSTOMER_ID");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("IX_ERP_MASTER_CARDS_IS_ACTIVE");
+
+                    b.HasIndex("MasterCardCode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ERP_MASTER_CARDS_MASTER_CARD_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("ERP_MASTER_CARDS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("MYR")
+                        .HasColumnName("CURRENCY_CODE");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<int>("MasterCardId")
+                        .HasColumnType("int")
+                        .HasColumnName("MASTER_CARD_ID");
+
+                    b.Property<string>("PackageCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("PACKAGE_CODE");
+
+                    b.Property<decimal>("PackagePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("PACKAGE_PRICE");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("QUANTITY");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("REMARKS");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_PRICES");
+
+                    b.HasIndex("MasterCardId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_PRICES_MASTER_CARD_ID");
+
+                    b.HasIndex("MasterCardId", "PackageCode", "Quantity")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ERP_MASTER_CARD_PRICES_CARD_PACKAGE_QUANTITY")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("ERP_MASTER_CARD_PRICES", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardPriceHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("CHANGE_TYPE");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("MYR")
+                        .HasColumnName("CURRENCY_CODE");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<int>("MasterCardId")
+                        .HasColumnType("int")
+                        .HasColumnName("MASTER_CARD_ID");
+
+                    b.Property<string>("PackageCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("PACKAGE_CODE");
+
+                    b.Property<decimal>("PackagePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("PACKAGE_PRICE");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("QUANTITY");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("REMARKS");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_PRICE_HISTORY");
+
+                    b.HasIndex("MasterCardId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_PRICE_HISTORY_CARD_DATE");
+
+                    b.ToTable("ERP_MASTER_CARD_PRICE_HISTORY", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardProcessStep", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<string>("OperatorNames")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("OPERATOR_NAMES");
+
+                    b.Property<string>("ProcessCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("PROCESS_CODE");
+
+                    b.Property<int>("ProcessId")
+                        .HasColumnType("int")
+                        .HasColumnName("PROCESS_ID");
+
+                    b.Property<string>("ProcessName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("PROCESS_NAME");
+
+                    b.Property<decimal>("ProductionUnits")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("PRODUCTION_UNITS");
+
+                    b.Property<int>("RevisionId")
+                        .HasColumnType("int")
+                        .HasColumnName("REVISION_ID");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int")
+                        .HasColumnName("SORT_ORDER");
+
+                    b.Property<decimal>("TimeRequiredMin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasColumnName("TIME_REQUIRED_MIN");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_PROCESS_STEPS");
+
+                    b.HasIndex("ProcessId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_PROCESS_STEPS_PROCESS_ID");
+
+                    b.HasIndex("RevisionId", "SortOrder")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_PROCESS_STEPS_REVISION_ORDER");
+
+                    b.ToTable("ERP_MASTER_CARD_PROCESS_STEPS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardRevision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("ActualLength")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("ACTUAL_LENGTH");
+
+                    b.Property<decimal?>("ActualWidth")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("ACTUAL_WIDTH");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("APPROVED_AT_UTC");
+
+                    b.Property<string>("ApprovedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("APPROVED_BY");
+
+                    b.Property<string>("ArtworkContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ARTWORK_CONTENT_TYPE");
+
+                    b.Property<byte[]>("ArtworkData")
+                        .HasColumnType("varbinary(max)")
+                        .HasColumnName("ARTWORK_DATA");
+
+                    b.Property<string>("ArtworkFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("ARTWORK_FILE_NAME");
+
+                    b.Property<long>("ArtworkSizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ARTWORK_SIZE_BYTES");
+
+                    b.Property<string>("AssemblyRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("ASSEMBLY_REQUIREMENTS");
+
+                    b.Property<decimal?>("BlankLength")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("BLANK_LENGTH");
+
+                    b.Property<string>("BoardQuality")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("BOARD_QUALITY");
+
+                    b.Property<int?>("BoxTypeId")
+                        .HasColumnType("int")
+                        .HasColumnName("BOX_TYPE_ID");
+
+                    b.Property<decimal?>("CdTrim")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("CD_TRIM");
+
+                    b.Property<string>("Colour1")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COLOUR1");
+
+                    b.Property<string>("Colour2")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COLOUR2");
+
+                    b.Property<string>("Colour3")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COLOUR3");
+
+                    b.Property<string>("Colour4")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COLOUR4");
+
+                    b.Property<string>("Colour5")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("COLOUR5");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("CONCURRENCY_STAMP");
+
+                    b.Property<decimal?>("CrOut")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("CR_OUT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<decimal?>("Cut")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("CUT");
+
+                    b.Property<string>("DcRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("DC_REQUIREMENTS");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<string>("DeliveryRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("DELIVERY_REQUIREMENTS");
+
+                    b.Property<string>("FluteType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("FLUTE_TYPE");
+
+                    b.Property<bool?>("Fsc")
+                        .HasColumnType("bit")
+                        .HasColumnName("FSC");
+
+                    b.Property<decimal?>("Height")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("HEIGHT");
+
+                    b.Property<string>("HsCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("HS_CODE");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<decimal?>("Joint")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("JOINT");
+
+                    b.Property<string>("JointRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("JOINT_REQUIREMENTS");
+
+                    b.Property<string>("JointType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("JOINT_TYPE");
+
+                    b.Property<decimal?>("Length")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("LENGTH");
+
+                    b.Property<int>("MasterCardId")
+                        .HasColumnType("int")
+                        .HasColumnName("MASTER_CARD_ID");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("MODEL");
+
+                    b.Property<int?>("NumberOfPrintingColor")
+                        .HasColumnType("int")
+                        .HasColumnName("NUMBER_OF_PRINTING_COLOR");
+
+                    b.Property<decimal?>("PaperTrim")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("PAPER_TRIM");
+
+                    b.Property<decimal?>("PaperWidth")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("PAPER_WIDTH");
+
+                    b.Property<string>("PartCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("PART_CODE");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("REMARKS");
+
+                    b.Property<decimal?>("ScoringLengthwise")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("SCORING_LENGTHWISE");
+
+                    b.Property<decimal?>("ScoringWidthwise")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("SCORING_WIDTHWISE");
+
+                    b.Property<string>("SheetSize")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SHEET_SIZE");
+
+                    b.Property<string>("ShippingRequirements")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("SHIPPING_REQUIREMENTS");
+
+                    b.Property<string>("TaxCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("TAX_CODE");
+
+                    b.Property<decimal?>("Trim")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("TRIM");
+
+                    b.Property<int>("UomId")
+                        .HasColumnType("int")
+                        .HasColumnName("UOM_ID");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("VERSION");
+
+                    b.Property<decimal?>("Width")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("WIDTH");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_REVISIONS");
+
+                    b.HasIndex("BoxTypeId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_REVISIONS_BOX_TYPE_ID");
+
+                    b.HasIndex("MasterCardId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_REVISIONS_MASTER_CARD_ID");
+
+                    b.HasIndex("UomId")
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_REVISIONS_UOM_ID");
+
+                    b.HasIndex("MasterCardId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ERP_MASTER_CARD_REVISIONS_CARD_VERSION")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("ERP_MASTER_CARD_REVISIONS", (string)null);
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.Uom", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("CODE");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("CREATED_AT_UTC");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("CREATED_BY");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("DELETED_AT_UTC");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("DELETED_BY");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_DELETED");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("UPDATED_AT_UTC");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("UPDATED_BY");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_MASTER_CARD_UOMS");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ERP_MASTER_CARD_UOMS_CODE")
+                        .HasFilter("[IS_DELETED] = 0");
+
+                    b.ToTable("ERP_MASTER_CARD_UOMS", (string)null);
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.Supplier", b =>
                 {
                     b.Property<int>("Id")
@@ -1886,6 +2647,92 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("Customer");
                 });
 
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCard", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.Customers.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARDS_ERP_CUSTOMERS_CUSTOMER_ID");
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardPrice", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.MasterCard", "MasterCard")
+                        .WithMany("Prices")
+                        .HasForeignKey("MasterCardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_PRICES_ERP_MASTER_CARDS_MASTER_CARD_ID");
+
+                    b.Navigation("MasterCard");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardPriceHistory", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.MasterCard", "MasterCard")
+                        .WithMany()
+                        .HasForeignKey("MasterCardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_PRICE_HISTORY_ERP_MASTER_CARDS_MASTER_CARD_ID");
+
+                    b.Navigation("MasterCard");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardProcessStep", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Mes.Processes.Process", "Process")
+                        .WithMany()
+                        .HasForeignKey("ProcessId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_PROCESS_STEPS_PROCESSES_PROCESS_ID");
+
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.MasterCardRevision", "Revision")
+                        .WithMany("Steps")
+                        .HasForeignKey("RevisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_PROCESS_STEPS_MASTER_CARD_REVISIONS_REVISION_ID");
+
+                    b.Navigation("Process");
+
+                    b.Navigation("Revision");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardRevision", b =>
+                {
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.BoxType", "BoxType")
+                        .WithMany()
+                        .HasForeignKey("BoxTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ERP_MASTER_CARD_REVISIONS_ERP_MASTER_CARD_BOX_TYPES_BOX_TYPE_ID");
+
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.MasterCard", "MasterCard")
+                        .WithMany("Revisions")
+                        .HasForeignKey("MasterCardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_REVISIONS_ERP_MASTER_CARDS_MASTER_CARD_ID");
+
+                    b.HasOne("ErpMes.Domain.Erp.MasterCards.Uom", "Uom")
+                        .WithMany()
+                        .HasForeignKey("UomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ERP_MASTER_CARD_REVISIONS_UOMS_UOM_ID");
+
+                    b.Navigation("BoxType");
+
+                    b.Navigation("MasterCard");
+
+                    b.Navigation("Uom");
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.SupplierBankAccount", b =>
                 {
                     b.HasOne("ErpMes.Domain.Erp.Suppliers.Supplier", "Supplier")
@@ -1979,6 +2826,18 @@ namespace ErpMes.Infrastructure.Migrations
                     b.Navigation("Branches");
 
                     b.Navigation("Contacts");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCard", b =>
+                {
+                    b.Navigation("Prices");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("ErpMes.Domain.Erp.MasterCards.MasterCardRevision", b =>
+                {
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("ErpMes.Domain.Erp.Suppliers.Supplier", b =>
