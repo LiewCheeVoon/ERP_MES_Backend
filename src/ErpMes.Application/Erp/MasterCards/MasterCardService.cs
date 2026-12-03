@@ -256,7 +256,7 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
         ApplyScalars(revision, request, uomId, boxTypeId);
         SyncSteps(revision, processes);
 
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveWithConcurrencyAsync(cancellationToken);
 
         return await GetMasterCardAsync(id, cancellationToken);
     }
@@ -653,6 +653,16 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
             throw new NotFoundException($"Master card {masterCardId} version {version} was not found.");
         }
 
+        var hasNewerRevision = await context.MasterCardRevisions.AnyAsync(
+            item => item.MasterCardId == masterCardId && item.Version > version,
+            cancellationToken
+        );
+
+        if (hasNewerRevision)
+        {
+            throw new ConflictException("Only the latest revision can be modified.");
+        }
+
         await using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer, cancellationToken);
 
@@ -674,7 +684,7 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
         revision.ArtworkSizeBytes = bytes.Length;
         revision.ConcurrencyStamp = Guid.NewGuid().ToString("N");
 
-        await context.SaveChangesAsync(cancellationToken);
+        await SaveWithConcurrencyAsync(cancellationToken);
 
         return await LoadRevisionDtoAsync(masterCardId, version, cancellationToken)
             ?? throw new NotFoundException($"Master card {masterCardId} version {version} was not found.");
@@ -703,11 +713,19 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
             throw new NotFoundException($"Master card {masterCardId} version {version} was not found.");
         }
 
+        var artwork = await context
+            .MasterCardRevisions.AsNoTracking()
+            .Where(item => item.MasterCardId == masterCardId && item.Version == version)
+            .Select(item => new { item.ArtworkData, item.ArtworkContentType })
+            .FirstOrDefaultAsync(cancellationToken);
+
         return MasterCardPdfExporter.Export(
             revision,
             card.Customer.CustomerCode,
             card.Customer.CustomerName,
-            card.MasterCardCode
+            card.MasterCardCode,
+            artwork?.ArtworkData,
+            artwork?.ArtworkContentType
         );
     }
 
@@ -1166,6 +1184,20 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
         }
 
         revision.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+    }
+
+    private async Task SaveWithConcurrencyAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(
+                "The master card was modified by another user. Refresh and retry."
+            );
+        }
     }
 
     private async Task EnsureCodeAvailableAsync(

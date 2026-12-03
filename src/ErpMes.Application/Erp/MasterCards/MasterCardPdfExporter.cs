@@ -1,22 +1,28 @@
-using System.Text;
+using System.Globalization;
 using ErpMes.Application.Erp.MasterCards.Models;
+using SkiaSharp;
 
 namespace ErpMes.Application.Erp.MasterCards;
 
 /// <summary>
-/// Builds a minimal, dependency-free PDF for the "Download Master Card" action. The export
-/// renders the revision specification and process flow as text; artwork is available through
-/// the dedicated artwork endpoint and is not rasterised into this file yet.
+/// Renders the "Download Master Card" PDF with SkiaSharp: the revision specification and
+/// process flow as text, plus the artwork image when one has been uploaded.
 /// </summary>
 internal static class MasterCardPdfExporter
 {
     private const string ContentType = "application/pdf";
 
+    private const float PageWidth = 595f; // A4 portrait, in points
+    private const float PageHeight = 842f;
+    private const float Margin = 48f;
+
     public static MasterCardExportDto Export(
         MasterCardRevisionDto revision,
         string customerCode,
         string customerName,
-        string masterCardCode
+        string masterCardCode,
+        byte[]? artwork,
+        string? artworkContentType
     )
     {
         var fields = new List<(string Label, string? Value)>
@@ -67,27 +73,198 @@ internal static class MasterCardPdfExporter
         var steps = revision
             .Steps.Select(step =>
                 $"{step.SortOrder + 1}. {step.ProcessName} ({step.ProcessCode}) — "
-                + $"{step.ProductionUnits.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} in "
-                + $"{step.TimeRequiredMin.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}"
+                + $"{step.ProductionUnits.ToString("0.##", CultureInfo.InvariantCulture)} in "
+                + $"{step.TimeRequiredMin.ToString("0.##", CultureInfo.InvariantCulture)}"
                 + (string.IsNullOrWhiteSpace(step.OperatorNames)
                     ? string.Empty
                     : $" — operators: {step.OperatorNames}")
             )
             .ToList();
 
-        var lines = new List<string> { $"Master Card {masterCardCode} — Version {revision.Version}" };
-        lines.Add(string.Empty);
-        lines.AddRange(fields.Where(field => field.Value is not null).Select(field => $"{field.Label}: {field.Value}"));
-        lines.Add(string.Empty);
-        lines.Add("Process Flow");
-        lines.AddRange(steps.Count == 0 ? ["(none)"] : steps);
+        var content = Render(
+            masterCardCode,
+            revision.Version,
+            customerCode,
+            customerName,
+            fields.Where(field => field.Value is not null).ToList(),
+            steps,
+            artwork
+        );
 
         return new MasterCardExportDto
         {
             FileName = $"MasterCard_{masterCardCode}_v{revision.Version}.pdf",
             ContentType = ContentType,
-            Content = BuildPdf(lines),
+            Content = content,
         };
+    }
+
+    private static byte[] Render(
+        string masterCardCode,
+        int version,
+        string customerCode,
+        string customerName,
+        IReadOnlyList<(string Label, string? Value)> fields,
+        IReadOnlyList<string> steps,
+        byte[]? artwork
+    )
+    {
+        using var stream = new SKDynamicMemoryWStream();
+
+        using (var document = SKDocument.CreatePdf(stream))
+        {
+            RenderOverview(document, masterCardCode, version, customerCode, customerName, fields, steps);
+
+            if (artwork is { Length: > 0 })
+            {
+                RenderArtwork(document, artwork);
+            }
+
+            document.Close();
+        }
+
+        using var data = stream.DetachAsData();
+        return data.ToArray();
+    }
+
+    private static void RenderOverview(
+        SKDocument document,
+        string masterCardCode,
+        int version,
+        string customerCode,
+        string customerName,
+        IReadOnlyList<(string Label, string? Value)> fields,
+        IReadOnlyList<string> steps
+    )
+    {
+        using var canvas = document.BeginPage(PageWidth, PageHeight);
+        var y = PageHeight - Margin;
+
+        DrawText(canvas, $"Master Card {masterCardCode} — Version {version}", Margin, y, 18f, bold: true);
+        y -= 22f;
+        DrawText(canvas, $"{customerCode} — {customerName}", Margin, y, 11f);
+        y -= 28f;
+
+        var bodyPaint = TextPaint(10f);
+        var labelPaint = TextPaint(10f, bold: true);
+        var maxWidth = PageWidth - Margin - Margin;
+        var indent = 150f;
+
+        foreach (var (label, value) in fields)
+        {
+            DrawText(canvas, $"{label}:", Margin, y, labelPaint);
+            y = DrawParagraph(canvas, value ?? string.Empty, Margin + indent, y, bodyPaint, maxWidth - indent, PageHeight - Margin);
+        }
+
+        y -= 16f;
+        DrawText(canvas, "Process Flow", Margin, y, 12f, bold: true);
+        y -= 20f;
+
+        if (steps.Count == 0)
+        {
+            DrawText(canvas, "(none)", Margin, y, bodyPaint);
+        }
+        else
+        {
+            foreach (var step in steps)
+            {
+                y = DrawParagraph(canvas, step, Margin, y, bodyPaint, maxWidth, PageHeight - Margin);
+            }
+        }
+    }
+
+    private static void RenderArtwork(SKDocument document, byte[] artwork)
+    {
+        using var bitmap = SKBitmap.Decode(artwork);
+
+        if (bitmap is null)
+        {
+            return;
+        }
+
+        using var canvas = document.BeginPage(PageWidth, PageHeight);
+
+        DrawText(canvas, "Artwork", Margin, PageHeight - Margin, 14f, bold: true);
+
+        var maxWidth = PageWidth - Margin - Margin;
+        var maxHeight = PageHeight - Margin - Margin - 40f;
+        var scale = Math.Min(maxWidth / bitmap.Width, Math.Max(maxHeight / bitmap.Height, 0f));
+        scale = Math.Min(scale, 1f);
+
+        var width = bitmap.Width * scale;
+        var height = bitmap.Height * scale;
+
+        canvas.DrawBitmap(
+            bitmap,
+            new SKRect(Margin, Margin, Margin + width, Margin + height)
+        );
+    }
+
+    private static float DrawParagraph(
+        SKCanvas canvas,
+        string text,
+        float x,
+        float y,
+        SKPaint paint,
+        float maxWidth,
+        float bottom
+    )
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return y - 14f;
+        }
+
+        var remaining = text;
+        var first = true;
+
+        while (remaining.Length > 0 && y > bottom)
+        {
+            if (!first)
+            {
+                y -= 14f;
+            }
+
+            var count = (int)paint.BreakText(remaining, maxWidth);
+            var line = remaining[..count];
+
+            canvas.DrawText(line, x, y, paint);
+            remaining = remaining[count..];
+            first = false;
+        }
+
+        return y - 14f;
+    }
+
+    private static void DrawText(
+        SKCanvas canvas,
+        string text,
+        float x,
+        float y,
+        float size,
+        bool bold = false
+    ) => DrawText(canvas, text, x, y, TextPaint(size, bold));
+
+    private static void DrawText(SKCanvas canvas, string text, float x, float y, SKPaint paint) =>
+        canvas.DrawText(text, x, y, paint);
+
+    private static SKPaint TextPaint(float size, bool bold = false) =>
+        new()
+        {
+            Color = SKColors.Black,
+            TextSize = size,
+            Typeface = Typeface(bold),
+            IsAntialias = true,
+        };
+
+    private static SKTypeface Typeface(bool bold)
+    {
+        var family = bold ? "Arial" : "Arial";
+
+        return SKTypeface.FromFamilyName(
+            family,
+            bold ? SKFontStyle.Bold : SKFontStyle.Normal
+        ) ?? SKTypeface.Default;
     }
 
     private static string? BoxType(MasterCardRevisionDto revision) =>
@@ -108,138 +285,5 @@ internal static class MasterCardPdfExporter
     }
 
     private static string? Num(decimal? value) =>
-        value?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// Renders a single-page PDF with one text line per entry using the built-in Helvetica
-    /// font. The output is a valid PDF 1.4 document with a correct xref table.
-    /// </summary>
-    private static byte[] BuildPdf(IReadOnlyList<string> lines)
-    {
-        var content = BuildContentStream(lines);
-
-        var objects = new List<byte[]>
-        {
-            // 1: Catalog
-            Encoding.ASCII.GetBytes("<< /Type /Catalog /Pages 2 0 R >>"),
-            // 2: Pages
-            Encoding.ASCII.GetBytes("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
-            // 3: Page
-            Encoding.ASCII.GetBytes(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
-                + "/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>"
-            ),
-            // 4: Font
-            Encoding.ASCII.GetBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),
-            // 5: Content stream
-            BuildStreamObject(content),
-        };
-
-        var builder = new StringBuilder();
-        builder.Append("%PDF-1.4\n");
-
-        var offsets = new List<int>();
-        for (var i = 0; i < objects.Count; i++)
-        {
-            offsets.Add(builder.Length);
-            builder.Append(i + 1);
-            builder.Append(" 0 obj\n");
-            builder.Append(Encoding.ASCII.GetString(objects[i]));
-            builder.Append("\nendobj\n");
-        }
-
-        var xrefOffset = builder.Length;
-        builder.Append("xref\n");
-        builder.Append("0 ");
-        builder.Append(objects.Count + 1);
-        builder.Append('\n');
-        builder.Append("0000000000 65535 f \n");
-
-        for (var i = 0; i < objects.Count; i++)
-        {
-            builder.Append(offsets[i].ToString("D10"));
-            builder.Append(" 00000 n \n");
-        }
-
-        builder.Append("trailer\n");
-        builder.Append("<< /Size ");
-        builder.Append(objects.Count + 1);
-        builder.Append(" /Root 1 0 R >>\n");
-        builder.Append("startxref\n");
-        builder.Append(xrefOffset);
-        builder.Append("\n%%EOF\n");
-
-        return Encoding.ASCII.GetBytes(builder.ToString());
-    }
-
-    private static byte[] BuildStreamObject(byte[] stream)
-    {
-        var header = Encoding.ASCII.GetBytes(
-            $"<< /Length {stream.Length} >>\nstream\n"
-        );
-
-        return header.Concat(stream).Concat(Encoding.ASCII.GetBytes("\nendstream")).ToArray();
-    }
-
-    private static byte[] BuildContentStream(IReadOnlyList<string> lines)
-    {
-        var builder = new StringBuilder();
-        builder.Append("BT /F1 10 Tf 50 750 Td 14 TL ET\n");
-
-        var y = 750;
-        foreach (var line in lines)
-        {
-            foreach (var wrapped in Wrap(line, 90))
-            {
-                builder.Append("BT /F1 10 Tf 50 ");
-                builder.Append(y);
-                builder.Append(" Td (");
-                builder.Append(Escape(wrapped));
-                builder.Append(") Tj ET\n");
-                y -= 14;
-            }
-        }
-
-        return Encoding.ASCII.GetBytes(builder.ToString());
-    }
-
-    private static IEnumerable<string> Wrap(string text, int maxLength)
-    {
-        if (text.Length <= maxLength)
-        {
-            yield return text;
-            yield break;
-        }
-
-        var remaining = text;
-        while (remaining.Length > maxLength)
-        {
-            yield return remaining[..maxLength];
-            remaining = remaining[maxLength..];
-        }
-
-        if (remaining.Length > 0)
-        {
-            yield return remaining;
-        }
-    }
-
-    private static string Escape(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-
-        foreach (var character in text)
-        {
-            builder.Append(character switch
-            {
-                '(' => "\\(",
-                ')' => "\\)",
-                '\\' => "\\\\",
-                < '\u0020' or > '\u007E' => "?",
-                _ => character.ToString(),
-            });
-        }
-
-        return builder.ToString();
-    }
+        value?.ToString("0.##", CultureInfo.InvariantCulture);
 }

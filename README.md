@@ -217,8 +217,8 @@ Manages customer-owned product master cards. A card carries a stable identity an
 | `DELETE /api/master-cards/{id}` | `erp.mastercards.write` | Soft delete the card, its revisions, steps, and pricing |
 | `GET /api/master-cards/{id}/revisions/{version}` | `erp.mastercards.read` | A specific revision |
 | `GET /api/master-cards/{id}/revisions/{version}/artwork` | `erp.mastercards.read` | Download the revision artwork |
-| `PUT /api/master-cards/{id}/revisions/{version}/artwork` | `erp.mastercards.write` | Upload artwork (JPEG/PNG/WebP/GIF, ≤ 5 MB) |
-| `GET /api/master-cards/{id}/export?version=` | `erp.mastercards.read` | Download a text-only PDF of the revision spec and process flow |
+| `PUT /api/master-cards/{id}/revisions/{version}/artwork` | `erp.mastercards.write` | Upload artwork to the latest revision (JPEG/PNG/WebP/GIF, ≤ 5 MB) |
+| `GET /api/master-cards/{id}/export?version=` | `erp.mastercards.read` | Download a PDF of the revision spec, process flow, and artwork |
 | `GET /api/master-cards/{id}/pricing` | `erp.mastercards.pricing.read` | Current prices |
 | `PUT /api/master-cards/{id}/pricing` | `erp.mastercards.pricing.write` | Save the pricing grid as one aggregate |
 | `GET /api/master-cards/{id}/pricing/history` | `erp.mastercards.pricing.read` | Append-only price change history |
@@ -229,7 +229,8 @@ Manages customer-owned product master cards. A card carries a stable identity an
 - Card numbers are trimmed, upper-cased, and unique across all non-deleted cards (`409` on duplicates).
 - A revision snapshots each process step's code, name, benchmark inputs, and operator names, so later Process Maintenance edits don't rewrite history. Each process can appear at most once per flow.
 - Each `(packageCode, quantity)` pair has one current price; prior values are recorded in history. Currency is captured from the customer when the price is saved.
-- Send the latest revision's `concurrencyStamp` with an update. A supplied stamp that differs from the value read by the server returns `409`; simultaneous writes are not checked at the database level.
+- Send the latest revision's `concurrencyStamp` with an update for a friendly `409` on stale edits. A SQL Server `rowversion` column additionally rejects simultaneous writes at the database level.
+- Only the latest revision can be changed: specification edits and artwork uploads against an older revision are rejected.
 - Approval fields (`approvedAtUtc`, `approvedBy`) are persisted but no approval workflow is wired yet.
 - `Admin` and `Planner` can read and write cards and pricing; `Operator`, `Quality`, and `Viewer` can read cards but not pricing.
 

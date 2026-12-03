@@ -1741,6 +1741,13 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasColumnType("nvarchar(1000)")
                         .HasColumnName("REMARKS");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("ROW_VERSION");
+
                     b.Property<decimal?>("ScoringLengthwise")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)")

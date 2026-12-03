@@ -73,6 +73,13 @@ public sealed class MasterCardRevision : BaseAuditableEntity
     /// </summary>
     public string ConcurrencyStamp { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>
+    /// SQL Server <c>rowversion</c> used by EF Core as the database-level optimistic
+    /// concurrency token, so simultaneous writes are rejected even when the friendly
+    /// <see cref="ConcurrencyStamp"/> check is bypassed.
+    /// </summary>
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
     public ICollection<MasterCardProcessStep> Steps { get; set; } =
         new List<MasterCardProcessStep>();
 }

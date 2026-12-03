@@ -7,6 +7,7 @@ using ErpMes.Domain.Mes.Processes;
 using ErpMes.Infrastructure.Persistence;
 using ErpMes.Testing.Database;
 using Microsoft.EntityFrameworkCore;
+using SkiaSharp;
 using Xunit;
 
 namespace ErpMes.Application.Tests;
@@ -409,6 +410,103 @@ public sealed class MasterCardServiceTests(SqlServerFixture fixture) : DatabaseT
 
         Assert.Contains(lookups.BoxTypes, item => item.Code == "CTN");
         Assert.Contains(lookups.Uoms, item => item.Code == "MM");
+    }
+
+    [Fact]
+    public async Task SetArtwork_RejectsNonLatestRevision()
+    {
+        await using var context = CreateAuditedContext();
+        var customer = await AddCustomerAsync(context, "C-1001");
+        var service = new MasterCardService(context);
+
+        var created = await service.CreateMasterCardAsync(
+            customer.Id,
+            new CreateMasterCardRequest { MasterCardCode = "MST10001", Model = "Box" }
+        );
+
+        await service.CreateRevisionAsync(created.Id);
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            service.SetArtworkAsync(
+                created.Id,
+                1,
+                "art.png",
+                "image/png",
+                new MemoryStream(CreatePng())
+            )
+        );
+    }
+
+    [Fact]
+    public async Task Export_ProducesPdfIncludingArtwork()
+    {
+        await using var context = CreateAuditedContext();
+        var customer = await AddCustomerAsync(context, "C-1001");
+        var service = new MasterCardService(context);
+
+        var created = await service.CreateMasterCardAsync(
+            customer.Id,
+            new CreateMasterCardRequest
+            {
+                MasterCardCode = "MST10001",
+                Model = "Box",
+                Length = 100m,
+            }
+        );
+
+        await service.SetArtworkAsync(
+            created.Id,
+            1,
+            "art.png",
+            "image/png",
+            new MemoryStream(CreatePng())
+        );
+
+        var export = await service.ExportAsync(created.Id, 1);
+
+        Assert.Equal("application/pdf", export.ContentType);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(export.Content, 0, 4));
+        Assert.True(export.Content.Length > 1000);
+    }
+
+    [Fact]
+    public async Task MasterCardRevision_EnforcesDatabaseLevelConcurrency()
+    {
+        await using var first = CreateAuditedContext();
+        var customer = await AddCustomerAsync(first, "C-1001");
+        var service = new MasterCardService(first);
+
+        var created = await service.CreateMasterCardAsync(
+            customer.Id,
+            new CreateMasterCardRequest { MasterCardCode = "MST10001", Model = "Box" }
+        );
+
+        var revisionId = created.LatestRevision.Id;
+
+        // The first context holds a tracked copy of the revision.
+        var tracked = await first.MasterCardRevisions.SingleAsync(item => item.Id == revisionId);
+
+        // A second context updates the same revision, bumping its rowversion.
+        await using var second = CreateAuditedContext();
+        var other = await second.MasterCardRevisions.SingleAsync(item => item.Id == revisionId);
+        other.Model = "Changed elsewhere";
+        await second.SaveChangesAsync();
+
+        // Saving the stale copy from the first context is rejected by the database.
+        tracked.Model = "Local change";
+
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => first.SaveChangesAsync());
+    }
+
+    private static byte[] CreatePng()
+    {
+        using var bitmap = new SKBitmap(10, 10);
+        bitmap.Erase(SKColors.Red);
+
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+
+        return data.ToArray();
     }
 
     private async Task<Customer> AddCustomerAsync(

@@ -62,6 +62,7 @@ internal sealed class MasterCardRevisionConfiguration : AuditableEntityConfigura
         builder.Property(e => e.ApprovedBy).HasMaxLength(200);
 
         builder.Property(e => e.ConcurrencyStamp).IsRequired().HasMaxLength(32);
+        builder.Property(e => e.RowVersion).IsRowVersion();
 
         builder
             .HasOne(e => e.MasterCard)
