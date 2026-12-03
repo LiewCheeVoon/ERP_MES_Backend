@@ -96,7 +96,24 @@ The database-backed test suite resolves its server independently: it defaults to
    - Swagger: <http://localhost:5152/swagger>
    - Health: <http://localhost:5152/health>
 
-In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`), three demo suppliers (`S-2001`–`S-2003`), six operators (`OP-001`–`OP-006`), and ten demo processes (`PTX`–`TY`) when their tables are empty.
+In Development the API seeds applications, entitlements, roles, and an `admin` user on startup. The seeded admin username is `admin`; its password comes from `Seed:AdminPassword`. It also seeds three demo customers (`C-1001`–`C-1003`), three demo suppliers (`S-2001`–`S-2003`), six operators (`OP-001`–`OP-006`), ten demo processes (`PTX`–`TY`), master-card lookups (box types and UOMs), and three demo master cards (`MST10001`–`MST10003`) when their tables are empty.
+
+### Running from Visual Studio
+
+Open `ErpMes.slnx` and set `ErpMes.API` as the startup project in Solution Explorer. Follow the setup steps above to configure `Jwt:SigningKey` and apply migrations; set `Seed:AdminPassword` if you want a local admin account. Select **Build → Build Solution**, choose a launch profile, and press **F5**.
+
+[`src/ErpMes.API/Properties/launchSettings.json`](src/ErpMes.API/Properties/launchSettings.json) defines three profiles:
+
+| Profile | Host | URL |
+| --- | --- | --- |
+| `http` | Kestrel | `http://localhost:5152` |
+| `https` | Kestrel | `https://localhost:7133` |
+| `IIS Express` | IIS Express | `https://localhost:44346` |
+
+Notes:
+
+- All three profiles use the Development connection string and user-secrets. Swagger UI and demo seeding are enabled only in the `Development` environment.
+- The root URL (`/`) has no page. Open `/swagger` directly, or set the profile's `launchUrl` to `swagger` (the IIS Express profile already does).
 
 ## Authentication
 
@@ -186,6 +203,36 @@ Manages the production process master: process codes, names, descriptions, perfo
 - `DELETE` soft-deletes the process and its operator assignments, freeing the code for reuse.
 - `Admin` and `Planner` can read and write; `Operator`, `Quality`, and `Viewer` are read-only.
 
+## Master Card module
+
+Manages customer-owned product master cards. A card carries a stable identity and status; its specification, process requirements, artwork, and routing live on versioned revisions. Specification and routing edits target the latest revision; creating a revision copies the previous one. Pricing is card-level (shared across revisions) with append-only history.
+
+| Endpoint | Entitlement | Purpose |
+| --- | --- | --- |
+| `GET /api/customers/{customerId}/master-cards?search=&isActive=&sortBy=&sortDescending=&page=1&pageSize=20` | `erp.mastercards.read` | Paged card list; search matches card number, model, and part code |
+| `POST /api/customers/{customerId}/master-cards` | `erp.mastercards.write` | Create card with its first revision; returns `201` and a `Location` header |
+| `GET /api/master-cards/{id}` | `erp.mastercards.read` | Card with the latest revision and revision summaries |
+| `PUT /api/master-cards/{id}` | `erp.mastercards.write` | Update the latest revision and card status |
+| `POST /api/master-cards/{id}/revisions` | `erp.mastercards.write` | Create a new revision by copying the latest one |
+| `DELETE /api/master-cards/{id}` | `erp.mastercards.write` | Soft delete the card, its revisions, steps, and pricing |
+| `GET /api/master-cards/{id}/revisions/{version}` | `erp.mastercards.read` | A specific revision |
+| `GET /api/master-cards/{id}/revisions/{version}/artwork` | `erp.mastercards.read` | Download the revision artwork |
+| `PUT /api/master-cards/{id}/revisions/{version}/artwork` | `erp.mastercards.write` | Upload artwork (JPEG/PNG/WebP/GIF, ≤ 5 MB) |
+| `GET /api/master-cards/{id}/export?version=` | `erp.mastercards.read` | Download a text-only PDF of the revision spec and process flow |
+| `GET /api/master-cards/{id}/pricing` | `erp.mastercards.pricing.read` | Current prices |
+| `PUT /api/master-cards/{id}/pricing` | `erp.mastercards.pricing.write` | Save the pricing grid as one aggregate |
+| `GET /api/master-cards/{id}/pricing/history` | `erp.mastercards.pricing.read` | Append-only price change history |
+| `GET /api/master-cards/lookups` | `erp.mastercards.read` | Box types and UOMs for the pickers |
+| `POST /api/master-cards/lookups/box-types` / `/uoms` | `erp.mastercards.write` | Add a box type or UOM lookup |
+
+- Tables: `ERP_MASTER_CARDS`, `ERP_MASTER_CARD_REVISIONS`, `ERP_MASTER_CARD_PROCESS_STEPS`, `ERP_MASTER_CARD_PRICES`, `ERP_MASTER_CARD_PRICE_HISTORY`, `ERP_MASTER_CARD_BOX_TYPES`, `ERP_MASTER_CARD_UOMS`.
+- Card numbers are trimmed, upper-cased, and unique across all non-deleted cards (`409` on duplicates).
+- A revision snapshots each process step's code, name, benchmark inputs, and operator names, so later Process Maintenance edits don't rewrite history. Each process can appear at most once per flow.
+- Each `(packageCode, quantity)` pair has one current price; prior values are recorded in history. Currency is captured from the customer when the price is saved.
+- Send the latest revision's `concurrencyStamp` with an update. A supplied stamp that differs from the value read by the server returns `409`; simultaneous writes are not checked at the database level.
+- Approval fields (`approvedAtUtc`, `approvedBy`) are persisted but no approval workflow is wired yet.
+- `Admin` and `Planner` can read and write cards and pricing; `Operator`, `Quality`, and `Viewer` can read cards but not pricing.
+
 ## Tests
 
 The suite uses xUnit:
@@ -193,8 +240,8 @@ The suite uses xUnit:
 | Project | Coverage |
 | --- | --- |
 | `tests/ErpMes.DependencyInjection.Tests` | Service graph, lifetimes, option validation (no database) |
-| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, `SupplierService`, `ProcessService`, sessions, entitlements |
-| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, suppliers, processes, 401/403, admin guardrails |
+| `tests/ErpMes.Application.Tests` | `AuthService`, `AuthorizationAdminService`, `CustomerService`, `SupplierService`, `ProcessService`, `MasterCardService`, sessions, entitlements |
+| `tests/ErpMes.API.Tests` | Login, refresh, logout, logout-all, customers, suppliers, processes, master cards, 401/403, admin guardrails |
 
 Database-backed tests create a unique `ErpMesTests_{guid}` database on the local default SQL Server instance `(local)` and drop it afterwards. The configured login must be able to create and drop databases. To use another server, set:
 
