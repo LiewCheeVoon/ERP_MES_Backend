@@ -10,6 +10,8 @@ internal sealed class AppUserRoleConfiguration : AuditableEntityConfiguration<Ap
     {
         builder.ToTable("ERP_USER_ROLES");
 
+        builder.Property(e => e.IsSeeded).IsRequired().HasDefaultValue(false);
+
         builder
             .HasOne(e => e.User)
             .WithMany(u => u.UserRoles)

@@ -164,7 +164,25 @@ builder
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new OpenApiInfo { Title = "ErpMes API", Version = "v1" });
+    options.SwaggerDoc(
+        "v1",
+        new OpenApiInfo
+        {
+            Title = "ErpMes API",
+            Version = "v1",
+            Description =
+                "ERP and MES backend for the ErpMes platform. Endpoints are grouped by module "
+                + "(auth, administration, customers, suppliers, processes, master cards). "
+                + "Authenticated endpoints require a bearer JWT; most also require an "
+                + "`entitlement` claim granted through roles.",
+        }
+    );
+
+    // Surface the XML doc comments written on controllers, actions, and DTOs.
+    foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "ErpMes.*.xml"))
+    {
+        options.IncludeXmlComments(xmlFile);
+    }
 
     options.AddSecurityDefinition(
         "Bearer",

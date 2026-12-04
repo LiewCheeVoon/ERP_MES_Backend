@@ -265,7 +265,15 @@ public sealed class AuthSeeder(
             .RoleEntitlements.Where(re => roleIds.Contains(re.RoleId))
             .ToListAsync(cancellationToken);
 
-        var existingKeys = existing
+        // Grants an administrator removed are soft-deleted but still carry the seeded flag.
+        // Track them so a Development restart does not silently restore the removal.
+        var removedSeededKeys = await context
+            .RoleEntitlements.IgnoreQueryFilters()
+            .Where(re => roleIds.Contains(re.RoleId) && re.IsDeleted && re.IsSeeded)
+            .Select(re => new { re.RoleId, re.EntitlementId })
+            .ToListAsync(cancellationToken);
+
+        var removedSeeded = removedSeededKeys
             .Select(re => (re.RoleId, re.EntitlementId))
             .ToHashSet();
 
@@ -280,15 +288,30 @@ public sealed class AuthSeeder(
                     continue;
                 }
 
-                if (existingKeys.Contains((role.Id, entitlement.Id)))
+                var existingGrant = existing.FirstOrDefault(re =>
+                    re.RoleId == role.Id && re.EntitlementId == entitlement.Id
+                );
+
+                if (existingGrant is not null)
+                {
+                    // Backfill grants created before seeded tracking was introduced.
+                    existingGrant.IsSeeded = true;
+                    continue;
+                }
+
+                if (removedSeeded.Contains((role.Id, entitlement.Id)))
                 {
                     continue;
                 }
 
                 context.RoleEntitlements.Add(
-                    new RoleEntitlement { RoleId = role.Id, EntitlementId = entitlement.Id }
+                    new RoleEntitlement
+                    {
+                        RoleId = role.Id,
+                        EntitlementId = entitlement.Id,
+                        IsSeeded = true,
+                    }
                 );
-                existingKeys.Add((role.Id, entitlement.Id));
             }
         }
 
@@ -345,17 +368,28 @@ public sealed class AuthSeeder(
 
         var adminRole = roles[Roles.Admin];
 
-        var hasAdminRole = await context.UserRoles.AnyAsync(
-            ur => ur.UserId == admin.Id && ur.RoleId == adminRole.Id,
-            cancellationToken
-        );
+        var existingAssignment = await context
+            .UserRoles.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(
+                ur => ur.UserId == admin.Id && ur.RoleId == adminRole.Id,
+                cancellationToken
+            );
 
-        if (hasAdminRole)
+        if (existingAssignment is not null)
         {
+            // Backfill assignments created before seeded tracking was introduced, but do not
+            // restore an assignment the administrator removed (it is now soft-deleted).
+            if (!existingAssignment.IsDeleted)
+            {
+                existingAssignment.IsSeeded = true;
+            }
+
             return;
         }
 
-        context.UserRoles.Add(new AppUserRole { UserId = admin.Id, RoleId = adminRole.Id });
+        context.UserRoles.Add(
+            new AppUserRole { UserId = admin.Id, RoleId = adminRole.Id, IsSeeded = true }
+        );
         await context.SaveChangesAsync(cancellationToken);
     }
 }

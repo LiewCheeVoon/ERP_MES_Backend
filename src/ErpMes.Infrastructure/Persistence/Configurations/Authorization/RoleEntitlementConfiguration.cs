@@ -10,6 +10,8 @@ internal sealed class RoleEntitlementConfiguration : AuditableEntityConfiguratio
     {
         builder.ToTable("ERP_ROLE_ENTITLEMENTS");
 
+        builder.Property(e => e.IsSeeded).IsRequired().HasDefaultValue(false);
+
         builder
             .HasOne(e => e.Role)
             .WithMany(r => r.RoleEntitlements)

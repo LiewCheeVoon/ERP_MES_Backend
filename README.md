@@ -186,6 +186,7 @@ Manages users, roles and permissions, and the access audit trail. This replaces 
 - The last active administrator cannot be suspended or lose the `Admin` role, and built-in roles cannot be renamed or deleted.
 - User and role edits accept an optional `concurrencyStamp`; a stale stamp is rejected with `409`.
 - Access changes (users, roles, entitlements, applications) are written to `ERP_ACCESS_AUDIT` atomically with the change, capturing the actor, target, reason, and a JSON diff. Entries are append-only.
+- Development seeding tracks its own role and user grants (`IsSeeded`). The seeder adds newly defined seeded grants and backfills the flag on existing ones, but never re-adds a grant an administrator removed, and leaves manually created grants untouched.
 
 ## Customer module
 

@@ -9,6 +9,10 @@ using Microsoft.Extensions.Options;
 
 namespace ErpMes.API.Controllers;
 
+/// <summary>
+/// Authentication and session management. Login issues a short-lived access token and an
+/// HttpOnly refresh cookie; the refresh cookie is never returned in the response body.
+/// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController(
@@ -18,6 +22,12 @@ public sealed class AuthController(
 {
     private AuthOptions Options => authOptions.Value;
 
+    /// <summary>
+    /// Logs a user in with user name and password. Returns an access token, its expiry, the
+    /// absolute session expiry, and the user profile; sets the refresh token in an HttpOnly
+    /// cookie.
+    /// </summary>
+    /// <param name="request">User name and password.</param>
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
@@ -38,6 +48,10 @@ public sealed class AuthController(
         return Ok(ToResponse(result));
     }
 
+    /// <summary>
+    /// Rotates the refresh cookie into a new access token within the same session. A revoked or
+    /// expired refresh token is rejected, and reuse of a revoked token ends every session.
+    /// </summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType<LoginResponse>(StatusCodes.Status200OK)]
@@ -62,6 +76,9 @@ public sealed class AuthController(
         return Ok(ToResponse(result));
     }
 
+    /// <summary>
+    /// Ends the current session and clears the refresh cookie.
+    /// </summary>
     [HttpPost("logout")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -79,6 +96,10 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    /// <summary>
+    /// Ends every session for the current user (sign out everywhere) and clears the refresh
+    /// cookie.
+    /// </summary>
     [HttpPost("logout-all")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -97,6 +118,9 @@ public sealed class AuthController(
         return NoContent();
     }
 
+    /// <summary>
+    /// Returns the current user with their applications, roles, and entitlements.
+    /// </summary>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType<AuthUserDto>(StatusCodes.Status200OK)]
@@ -114,6 +138,11 @@ public sealed class AuthController(
         return Ok(user);
     }
 
+    /// <summary>
+    /// Changes the current user's password, clears the must-change-password flag, and ends every
+    /// other session for the user.
+    /// </summary>
+    /// <param name="request">The current password and the new password.</param>
     [HttpPost("change-password")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

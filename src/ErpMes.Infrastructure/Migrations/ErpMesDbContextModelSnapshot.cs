@@ -334,6 +334,12 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("IS_DELETED");
 
+                    b.Property<bool>("IsSeeded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_SEEDED");
+
                     b.Property<int>("RoleId")
                         .HasColumnType("int")
                         .HasColumnName("ROLE_ID");
@@ -749,6 +755,12 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false)
                         .HasColumnName("IS_DELETED");
+
+                    b.Property<bool>("IsSeeded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("IS_SEEDED");
 
                     b.Property<int>("RoleId")
                         .HasColumnType("int")
