@@ -19,6 +19,8 @@ public sealed class AuthService(
     TimeProvider timeProvider
 ) : IAuthService, IScopedService
 {
+    private const int MinPasswordLength = 8;
+
     public async Task<AuthResult> LoginAsync(
         LoginRequest request,
         string? ipAddress,
@@ -266,6 +268,97 @@ public sealed class AuthService(
         return await BuildUserDtoAsync(user, cancellationToken);
     }
 
+    public async Task ChangePasswordAsync(
+        int userId,
+        int? currentSessionId,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var user = await context.Users.FirstOrDefaultAsync(
+            u => u.Id == userId,
+            cancellationToken
+        );
+
+        if (user is null || !user.IsActive)
+        {
+            throw new UnauthorizedException("The account is no longer available.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.CurrentPassword))
+        {
+            throw new ValidationException("Current password is required.");
+        }
+
+        if (
+            passwordHasher.VerifyPassword(user, user.PasswordHash, request.CurrentPassword)
+            == PasswordVerificationOutcome.Failed
+        )
+        {
+            throw new ValidationException("Current password is incorrect.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.NewPassword))
+        {
+            throw new ValidationException("New password is required.");
+        }
+
+        if (request.NewPassword.Length < MinPasswordLength)
+        {
+            throw new ValidationException(
+                $"New password must be at least {MinPasswordLength} characters."
+            );
+        }
+
+        if (string.Equals(request.CurrentPassword, request.NewPassword, StringComparison.Ordinal))
+        {
+            throw new ValidationException(
+                "New password must be different from the current password."
+            );
+        }
+
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
+        user.MustChangePassword = false;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
+        user.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+        // End every other session so a previously issued credential no longer works.
+        var otherSessions = await context
+            .UserSessions.Where(s =>
+                s.UserId == userId
+                && s.RevokedAtUtc == null
+                && s.Id != currentSessionId
+            )
+            .ToListAsync(cancellationToken);
+
+        foreach (var session in otherSessions)
+        {
+            session.RevokedAtUtc = now;
+            session.RevocationReason = "Password changed.";
+        }
+
+        var otherSessionIds = otherSessions.Select(s => s.Id).ToList();
+
+        var otherTokens = await context
+            .RefreshTokens.Where(t =>
+                t.UserId == userId
+                && t.RevokedAtUtc == null
+                && t.SessionId != null
+                && otherSessionIds.Contains(t.SessionId.Value)
+            )
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in otherTokens)
+        {
+            token.RevokedAtUtc = now;
+            token.RevocationReason = "Password changed.";
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     public Task<bool> IsSessionActiveAsync(
         int sessionId,
         int userId,
@@ -341,7 +434,8 @@ public sealed class AuthService(
             user.Email,
             applications,
             roles,
-            entitlements
+            entitlements,
+            user.MustChangePassword
         );
 
         return new AuthResult(
@@ -370,7 +464,8 @@ public sealed class AuthService(
             user.Email,
             applications,
             roles,
-            entitlements
+            entitlements,
+            user.MustChangePassword
         );
     }
 

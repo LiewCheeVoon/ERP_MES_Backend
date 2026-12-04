@@ -7,7 +7,7 @@ namespace ErpMes.API.Controllers.Admin;
 
 [ApiController]
 [Route("api/admin/applications")]
-[HasEntitlement(Entitlements.ManageEntitlements)]
+[HasEntitlement(Entitlements.AdminCatalogManage)]
 public sealed class ApplicationsController(IAuthorizationAdminService service) : ControllerBase
 {
     [HttpGet]

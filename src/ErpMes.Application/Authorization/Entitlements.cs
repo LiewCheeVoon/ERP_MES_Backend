@@ -8,6 +8,13 @@ public static class Entitlements
 {
     public const string ManageEntitlements = "erp.entitlements.manage";
 
+    // Administration entitlements. erp.entitlements.manage is retained as the protected core
+    // "full administration" marker; these finer-grained codes gate the individual admin areas.
+    public const string AdminUsersManage = "erp.admin.users.manage";
+    public const string AdminRolesManage = "erp.admin.roles.manage";
+    public const string AdminCatalogManage = "erp.admin.catalog.manage";
+    public const string AdminAuditRead = "erp.admin.audit.read";
+
     public const string ProductsRead = "erp.products.read";
     public const string ProductsWrite = "erp.products.write";
 

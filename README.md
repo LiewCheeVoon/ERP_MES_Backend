@@ -124,6 +124,7 @@ Notes:
 | `POST /api/auth/logout` | Revokes the current session and refresh token, clears the cookie |
 | `POST /api/auth/logout-all` | Revokes every session and refresh token for the current user |
 | `GET /api/auth/me` | Returns the current user with applications, roles, and entitlements |
+| `POST /api/auth/change-password` | Changes the current user's password and clears the must-change flag |
 
 Sessions have an **absolute lifetime** (`Auth:SessionLifetimeMinutes`, default `240` = 4 hours). Refresh rotation never extends a session past that point. Access tokens live 15 minutes and are clamped to the session end. Refresh tokens are stored as hashes and are limited to `Auth:RefreshTokenDays`; the login response includes `sessionExpiresAtUtc` so the SPA can schedule re-login.
 
@@ -137,7 +138,54 @@ Users receive roles; roles receive entitlements such as `erp.products.read`. End
 [HasEntitlement("erp.products.read")]
 ```
 
-Maintenance endpoints under `/api/admin` manage applications, entitlements, and role assignments. Entitlement codes are immutable after creation; disable via `IsActive = false` instead of deleting.
+Maintenance endpoints under `/api/admin` manage applications, entitlements, roles, and users. Entitlement codes are immutable after creation; disable via `IsActive = false` instead of deleting.
+
+Administration is split into fine-grained entitlements instead of a single "manage entitlements" code, so a helpdesk operator can manage users without being able to change roles or the permission catalog:
+
+| Entitlement | Area |
+| --- | --- |
+| `erp.admin.users.manage` | Create, edit, suspend, and assign roles to users |
+| `erp.admin.roles.manage` | Create, edit, and retire roles and their entitlements |
+| `erp.admin.catalog.manage` | Manage applications and the entitlement catalog |
+| `erp.admin.audit.read` | Read the access audit trail |
+| `erp.entitlements.manage` | Retained protected core marker; held by Admin only |
+
+The four `erp.admin.*` entitlements (plus `erp.entitlements.manage`) are protected: they cannot be disabled, deleted, or removed from the `Admin` role.
+
+## Administration module
+
+Manages users, roles and permissions, and the access audit trail. This replaces the reference portal's separate "Roles & Responsibility" and "Roles Access Permission" screens with one roles-and-permissions view.
+
+| Endpoint | Entitlement | Purpose |
+| --- | --- | --- |
+| `GET /api/admin/users?search=&isActive=&roleId=&page=1&pageSize=20` | `erp.admin.users.manage` | Paged user list; search matches user name, display name, short name, and email |
+| `GET /api/admin/users/{id}` | `erp.admin.users.manage` | User profile, roles, and effective access |
+| `GET /api/admin/users/{id}/effective-access` | `erp.admin.users.manage` | Entitlements grouped by application with granting roles |
+| `POST /api/admin/users` | `erp.admin.users.manage` | Create with an initial password (must change on first login); returns `201` |
+| `PUT /api/admin/users/{id}` | `erp.admin.users.manage` | Update profile fields (display name, short name, contact number, email) |
+| `PUT /api/admin/users/{id}/roles` | `erp.admin.users.manage` | Replace the user's roles; revokes the user's sessions |
+| `PUT /api/admin/users/{id}/status` | `erp.admin.users.manage` | Suspend or reactivate; suspending revokes sessions |
+| `POST /api/admin/users/{id}/revoke-sessions?reason=` | `erp.admin.users.manage` | Revoke all active sessions and refresh tokens |
+| `GET /api/admin/roles` | `erp.admin.roles.manage` | List roles with user and entitlement counts |
+| `GET /api/admin/roles/{id}` | `erp.admin.roles.manage` | Role detail |
+| `POST /api/admin/roles` | `erp.admin.roles.manage` | Create a custom role; returns `201` |
+| `PUT /api/admin/roles/{id}` | `erp.admin.roles.manage` | Update a role's name and description |
+| `DELETE /api/admin/roles/{id}` | `erp.admin.roles.manage` | Retire a custom role with no members |
+| `GET /api/admin/roles/{id}/members` | `erp.admin.roles.manage` | Users assigned to the role |
+| `GET /api/admin/roles/{id}/entitlements` | `erp.admin.roles.manage` | Entitlements granted to the role |
+| `PUT /api/admin/roles/{id}/entitlements` | `erp.admin.roles.manage` | Replace the role's entitlements; revokes affected sessions |
+| `POST /api/admin/roles/{id}/entitlements/{entitlementId}` | `erp.admin.roles.manage` | Add one entitlement |
+| `DELETE /api/admin/roles/{id}/entitlements/{entitlementId}` | `erp.admin.roles.manage` | Remove one entitlement |
+| `GET /api/admin/applications` | `erp.admin.catalog.manage` | List applications |
+| `GET /api/admin/entitlements?applicationModuleId=` | `erp.admin.catalog.manage` | List entitlements, optionally per application |
+| `GET /api/admin/audit?search=&action=&targetType=&page=1&pageSize=20` | `erp.admin.audit.read` | Paged access-change history |
+
+- Tables: `ERP_USERS` (extended), `ERP_ROLES` (extended), `ERP_USER_ROLES`, `ERP_ROLE_ENTITLEMENTS`, `ERP_ACCESS_AUDIT`.
+- User names and emails are normalized and unique among non-deleted rows (`409` on duplicates). User names are immutable in v1.
+- New users are created with `mustChangePassword = true` and an administrator-set initial password; the flag clears on `POST /api/auth/change-password`. Changing the password ends every other session.
+- The last active administrator cannot be suspended or lose the `Admin` role, and built-in roles cannot be renamed or deleted.
+- User and role edits accept an optional `concurrencyStamp`; a stale stamp is rejected with `409`.
+- Access changes (users, roles, entitlements, applications) are written to `ERP_ACCESS_AUDIT` atomically with the change, capturing the actor, target, reason, and a JSON diff. Entries are append-only.
 
 ## Customer module
 

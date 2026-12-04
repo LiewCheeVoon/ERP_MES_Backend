@@ -15,6 +15,7 @@ public interface IErpMesDbContext
     DbSet<AppUserRole> UserRoles { get; }
     DbSet<AppUserSession> UserSessions { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<AccessAuditEntry> AccessAuditEntries { get; }
 
     DbSet<ApplicationModule> Applications { get; }
     DbSet<Entitlement> Entitlements { get; }

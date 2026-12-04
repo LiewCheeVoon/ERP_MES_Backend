@@ -3,6 +3,7 @@ using ErpMes.Application.Authorization.Models;
 using ErpMes.Application.Common.Abstractions;
 using ErpMes.Application.Common.Exceptions;
 using ErpMes.Application.Common.Interfaces;
+using ErpMes.Application.Common.Models;
 using ErpMes.Domain.Authorization;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,12 +11,26 @@ namespace ErpMes.Application.Authorization;
 
 public sealed class AuthorizationAdminService(
     IErpMesDbContext context,
+    ICurrentUserService currentUserService,
     TimeProvider timeProvider
 ) : IAuthorizationAdminService, IScopedService
 {
-    private const string ManageCode = Entitlements.ManageEntitlements;
-
     private static readonly string AdminRoleName = Roles.Admin.ToUpperInvariant();
+
+    /// <summary>
+    /// Administrative entitlements that cannot be disabled, deleted, or removed from the Admin
+    /// role, so an administrator can never lock the organisation out of administration.
+    /// </summary>
+    private static readonly HashSet<string> ProtectedCoreCodes =
+        new(StringComparer.Ordinal)
+        {
+            Entitlements.ManageEntitlements,
+            Entitlements.AdminUsersManage,
+            Entitlements.AdminRolesManage,
+            Entitlements.AdminCatalogManage,
+        };
+
+    private static bool IsProtectedCode(string code) => ProtectedCoreCodes.Contains(code);
 
     private static readonly Regex ApplicationCodePattern = new(
         "^[a-z][a-z0-9]*$",
@@ -65,6 +80,7 @@ public sealed class AuthorizationAdminService(
         };
 
         context.Applications.Add(application);
+        RecordAudit("application.created", "Application", application.Code);
         await context.SaveChangesAsync(cancellationToken);
 
         return Map(application);
@@ -95,6 +111,13 @@ public sealed class AuthorizationAdminService(
             );
         }
 
+        RecordAudit(
+            "application.updated",
+            "Application",
+            application.Code,
+            new { request.IsActive, request.Name }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
 
         return Map(application);
@@ -122,6 +145,7 @@ public sealed class AuthorizationAdminService(
         }
 
         context.Applications.Remove(application);
+        RecordAudit("application.deleted", "Application", application.Code);
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -184,6 +208,7 @@ public sealed class AuthorizationAdminService(
         };
 
         context.Entitlements.Add(entitlement);
+        RecordAudit("entitlement.created", "Entitlement", entitlement.Code);
         await context.SaveChangesAsync(cancellationToken);
 
         return Map(entitlement);
@@ -199,9 +224,9 @@ public sealed class AuthorizationAdminService(
             await context.Entitlements.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
             ?? throw new NotFoundException($"Entitlement {id} was not found.");
 
-        if (entitlement.Code == ManageCode && !request.IsActive)
+        if (IsProtectedCode(entitlement.Code) && !request.IsActive)
         {
-            throw new ValidationException("The core entitlement cannot be disabled.");
+            throw new ValidationException("This administrative entitlement cannot be disabled.");
         }
 
         var wasActive = entitlement.IsActive;
@@ -219,6 +244,13 @@ public sealed class AuthorizationAdminService(
             );
         }
 
+        RecordAudit(
+            "entitlement.updated",
+            "Entitlement",
+            entitlement.Code,
+            new { request.IsActive, request.Name }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
 
         return Map(entitlement);
@@ -233,9 +265,9 @@ public sealed class AuthorizationAdminService(
             await context.Entitlements.FirstOrDefaultAsync(e => e.Id == id, cancellationToken)
             ?? throw new NotFoundException($"Entitlement {id} was not found.");
 
-        if (entitlement.Code == ManageCode)
+        if (IsProtectedCode(entitlement.Code))
         {
-            throw new ValidationException("The core entitlement cannot be deleted.");
+            throw new ValidationException("This administrative entitlement cannot be deleted.");
         }
 
         await RevokeSessionsForEntitlementAsync(
@@ -255,6 +287,12 @@ public sealed class AuthorizationAdminService(
 
         context.Entitlements.Remove(entitlement);
 
+        RecordAudit(
+            "entitlement.deleted",
+            "Entitlement",
+            entitlement.Code
+        );
+
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -273,6 +311,214 @@ public sealed class AuthorizationAdminService(
                 r.RoleEntitlements.Count
             ))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<RoleDetailDto> GetRoleAsync(
+        int roleId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context
+                .Roles.AsNoTracking()
+                .Where(r => r.Id == roleId)
+                .Select(r => new RoleDetailDto(
+                    r.Id,
+                    r.Name,
+                    r.Description,
+                    r.UserRoles.Count,
+                    r.RoleEntitlements.Count,
+                    r.ConcurrencyStamp
+                ))
+                .SingleOrDefaultAsync(cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        return role;
+    }
+
+    public async Task<RoleDetailDto> CreateRoleAsync(
+        CreateRoleRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var name = RequireName(request.Name, "Role name");
+        var normalizedName = name.ToUpperInvariant();
+
+        var exists = await context.Roles.AnyAsync(
+            r => r.NormalizedName == normalizedName,
+            cancellationToken
+        );
+
+        if (exists)
+        {
+            throw new ConflictException($"Role '{name}' already exists.");
+        }
+
+        var role = new ErpMes.Domain.Auth.AppRole
+        {
+            Name = name,
+            NormalizedName = normalizedName,
+            Description = NormalizeDescription(request.Description),
+            ConcurrencyStamp = Guid.NewGuid().ToString("N"),
+        };
+
+        context.Roles.Add(role);
+        RecordAudit("role.created", "Role", role.Name);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetRoleAsync(role.Id, cancellationToken);
+    }
+
+    public async Task<RoleDetailDto> UpdateRoleAsync(
+        int roleId,
+        UpdateRoleRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var role =
+            await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        EnforceConcurrency(role, request.ConcurrencyStamp);
+
+        var name = RequireName(request.Name, "Role name");
+        var normalizedName = name.ToUpperInvariant();
+
+        if (role.NormalizedName != normalizedName)
+        {
+            if (Roles.IsBuiltIn(role.Name))
+            {
+                throw new ValidationException("Built-in roles cannot be renamed.");
+            }
+
+            var exists = await context.Roles.AnyAsync(
+                r => r.NormalizedName == normalizedName && r.Id != roleId,
+                cancellationToken
+            );
+
+            if (exists)
+            {
+                throw new ConflictException($"Role '{name}' already exists.");
+            }
+
+            role.Name = name;
+            role.NormalizedName = normalizedName;
+        }
+
+        role.Description = NormalizeDescription(request.Description);
+        role.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+
+        RecordAudit("role.updated", "Role", role.Name);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return await GetRoleAsync(role.Id, cancellationToken);
+    }
+
+    public async Task DeleteRoleAsync(int roleId, CancellationToken cancellationToken = default)
+    {
+        var role =
+            await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
+            ?? throw new NotFoundException($"Role {roleId} was not found.");
+
+        if (Roles.IsBuiltIn(role.Name))
+        {
+            throw new ConflictException("Built-in roles cannot be deleted.");
+        }
+
+        var memberCount = await context.UserRoles.CountAsync(
+            ur => ur.RoleId == roleId,
+            cancellationToken
+        );
+
+        if (memberCount > 0)
+        {
+            throw new ConflictException(
+                "The role cannot be deleted while users are still assigned to it."
+            );
+        }
+
+        context.Roles.Remove(role);
+        RecordAudit("role.deleted", "Role", role.Name);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<RoleMemberDto>> GetRoleMembersAsync(
+        int roleId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (!await context.Roles.AnyAsync(r => r.Id == roleId, cancellationToken))
+        {
+            throw new NotFoundException($"Role {roleId} was not found.");
+        }
+
+        return await context
+            .UserRoles.AsNoTracking()
+            .Where(ur => ur.RoleId == roleId)
+            .OrderBy(ur => ur.User.DisplayName)
+            .Select(ur => new RoleMemberDto(
+                ur.User.Id,
+                ur.User.UserName,
+                ur.User.DisplayName,
+                ur.User.IsActive
+            ))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<AuditEntryDto>> GetAuditEntriesAsync(
+        AuditListRequest request,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var page = Math.Max(1, request.Page);
+        var pageSize =
+            request.PageSize <= 0 ? 20 : Math.Min(request.PageSize, 100);
+
+        var query = context.AccessAuditEntries.AsNoTracking();
+
+        var search = request.Search?.Trim();
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            query = query.Where(entry =>
+                (entry.ActorUserName != null && entry.ActorUserName.Contains(search))
+                || (entry.TargetKey != null && entry.TargetKey.Contains(search))
+                || entry.Action.Contains(search)
+            );
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Action))
+        {
+            var action = request.Action.Trim();
+            query = query.Where(entry => entry.Action == action);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.TargetType))
+        {
+            var targetType = request.TargetType.Trim();
+            query = query.Where(entry => entry.TargetType == targetType);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(entry => entry.OccurredAtUtc)
+            .ThenByDescending(entry => entry.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(entry => new AuditEntryDto(
+                entry.Id,
+                entry.Action,
+                entry.ActorUserName,
+                entry.TargetType,
+                entry.TargetKey,
+                entry.Reason,
+                entry.DetailsJson,
+                entry.OccurredAtUtc
+            ))
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<AuditEntryDto>(items, page, pageSize, totalCount);
     }
 
     public async Task<RoleEntitlementsDto> GetRoleEntitlementsAsync(
@@ -358,6 +604,17 @@ public sealed class AuthorizationAdminService(
             cancellationToken
         );
 
+        RecordAudit(
+            "role.entitlements.replaced",
+            "Role",
+            role.Name,
+            new
+            {
+                added = toAdd.Count,
+                removed = toRemove.Count,
+            }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
 
         return await GetRoleEntitlementsAsync(roleId, cancellationToken);
@@ -373,7 +630,7 @@ public sealed class AuthorizationAdminService(
             await context.Roles.FirstOrDefaultAsync(r => r.Id == roleId, cancellationToken)
             ?? throw new NotFoundException($"Role {roleId} was not found.");
 
-        _ =
+        var entitlement =
             await context.Entitlements.FirstOrDefaultAsync(
                 e => e.Id == entitlementId,
                 cancellationToken
@@ -401,6 +658,13 @@ public sealed class AuthorizationAdminService(
             cancellationToken
         );
 
+        RecordAudit(
+            "role.entitlements.added",
+            "Role",
+            role.Name,
+            new { entitlement.Code }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
 
         return await GetRoleEntitlementsAsync(roleId, cancellationToken);
@@ -423,10 +687,10 @@ public sealed class AuthorizationAdminService(
             )
             ?? throw new NotFoundException($"Entitlement {entitlementId} was not found.");
 
-        if (role.NormalizedName == AdminRoleName && entitlement.Code == ManageCode)
+        if (role.NormalizedName == AdminRoleName && IsProtectedCode(entitlement.Code))
         {
             throw new ValidationException(
-                "The core entitlement cannot be removed from the Admin role."
+                "This administrative entitlement cannot be removed from the Admin role."
             );
         }
 
@@ -445,6 +709,13 @@ public sealed class AuthorizationAdminService(
             cancellationToken
         );
 
+        RecordAudit(
+            "role.entitlements.removed",
+            "Role",
+            role.Name,
+            new { entitlement.Code }
+        );
+
         await context.SaveChangesAsync(cancellationToken);
 
         return await GetRoleEntitlementsAsync(roleId, cancellationToken);
@@ -461,15 +732,15 @@ public sealed class AuthorizationAdminService(
             return;
         }
 
-        var manageId = await context
-            .Entitlements.Where(e => e.Code == ManageCode)
+        var protectedIds = await context
+            .Entitlements.Where(e => ProtectedCoreCodes.Contains(e.Code))
             .Select(e => (int?)e.Id)
-            .FirstOrDefaultAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
 
-        if (manageId is null || !desiredIds.Contains(manageId.Value))
+        if (protectedIds.Any(id => id is null || !desiredIds.Contains(id.Value)))
         {
             throw new ValidationException(
-                "The core entitlement cannot be removed from the Admin role."
+                "Administrative entitlements cannot be removed from the Admin role."
             );
         }
     }
@@ -660,4 +931,38 @@ public sealed class AuthorizationAdminService(
 
         return trimmed;
     }
+
+    private static void EnforceConcurrency(
+        ErpMes.Domain.Auth.AppRole role,
+        string? concurrencyStamp
+    )
+    {
+        if (string.IsNullOrWhiteSpace(concurrencyStamp))
+        {
+            return;
+        }
+
+        if (!string.Equals(role.ConcurrencyStamp, concurrencyStamp, StringComparison.Ordinal))
+        {
+            throw new ConflictException(
+                "The role was modified by another user. Refresh and retry."
+            );
+        }
+    }
+
+    private void RecordAudit(
+        string action,
+        string targetType,
+        string? targetKey,
+        object? details = null
+    ) =>
+        AccessAudit.Record(
+            context,
+            action,
+            targetType,
+            targetKey,
+            currentUserService,
+            timeProvider,
+            details: details
+        );
 }

@@ -114,6 +114,31 @@ public sealed class AuthController(
         return Ok(user);
     }
 
+    [HttpPost("change-password")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = GetAuthenticatedUserId();
+        var sessionId = GetSessionId();
+
+        await authService.ChangePasswordAsync(userId, sessionId, request, cancellationToken);
+
+        return NoContent();
+    }
+
+    private int? GetSessionId()
+    {
+        var sid = User.FindFirstValue("sid");
+
+        return int.TryParse(sid, out var sessionId) ? sessionId : null;
+    }
+
     private int GetAuthenticatedUserId()
     {
         var subject =

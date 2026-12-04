@@ -30,6 +30,13 @@ public interface IAuthService
 
     Task<AuthUserDto?> GetUserAsync(int userId, CancellationToken cancellationToken = default);
 
+    Task ChangePasswordAsync(
+        int userId,
+        int? currentSessionId,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>
     /// Returns true when the session still exists, belongs to the user, and has not been
     /// revoked or expired. Used to enforce revocation on access tokens that are still within

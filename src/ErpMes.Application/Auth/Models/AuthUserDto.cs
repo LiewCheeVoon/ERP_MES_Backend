@@ -7,5 +7,6 @@ public sealed record AuthUserDto(
     string? Email,
     IReadOnlyList<string> Applications,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Entitlements
+    IReadOnlyList<string> Entitlements,
+    bool MustChangePassword
 );

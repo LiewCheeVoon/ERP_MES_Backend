@@ -22,6 +22,66 @@ namespace ErpMes.Infrastructure.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("ErpMes.Domain.Auth.AccessAuditEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("ID");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("ACTION");
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("int")
+                        .HasColumnName("ACTOR_USER_ID");
+
+                    b.Property<string>("ActorUserName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("ACTOR_USER_NAME");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("DETAILS_JSON");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("OCCURRED_AT_UTC");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)")
+                        .HasColumnName("REASON");
+
+                    b.Property<string>("TargetKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("TARGET_KEY");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("TARGET_TYPE");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ERP_ACCESS_AUDIT");
+
+                    b.HasIndex("OccurredAtUtc")
+                        .HasDatabaseName("IX_ERP_ACCESS_AUDIT_OCCURRED_AT_UTC");
+
+                    b.HasIndex("TargetType", "TargetKey")
+                        .HasDatabaseName("IX_ERP_ACCESS_AUDIT_TARGET");
+
+                    b.ToTable("ERP_ACCESS_AUDIT", (string)null);
+                });
+
             modelBuilder.Entity("ErpMes.Domain.Auth.AppRole", b =>
                 {
                     b.Property<int>("Id")
@@ -30,6 +90,12 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasColumnName("ID");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("CONCURRENCY_STAMP");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2")
@@ -107,6 +173,17 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasDefaultValue(0)
                         .HasColumnName("ACCESS_FAILED_COUNT");
 
+                    b.Property<string>("ConcurrencyStamp")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)")
+                        .HasColumnName("CONCURRENCY_STAMP");
+
+                    b.Property<string>("ContactNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("CONTACT_NUMBER");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2")
                         .HasColumnName("CREATED_AT_UTC");
@@ -156,6 +233,12 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("LOCKOUT_END_UTC");
 
+                    b.Property<bool>("MustChangePassword")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false)
+                        .HasColumnName("MUST_CHANGE_PASSWORD");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)")
@@ -178,6 +261,11 @@ namespace ErpMes.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)")
                         .HasColumnName("SECURITY_STAMP");
+
+                    b.Property<string>("ShortName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("SHORT_NAME");
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2")

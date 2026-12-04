@@ -19,6 +19,7 @@ public class ErpMesDbContext(DbContextOptions<ErpMesDbContext> options)
     public DbSet<AppUserRole> UserRoles => Set<AppUserRole>();
     public DbSet<AppUserSession> UserSessions => Set<AppUserSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AccessAuditEntry> AccessAuditEntries => Set<AccessAuditEntry>();
 
     public DbSet<ApplicationModule> Applications => Set<ApplicationModule>();
     public DbSet<Entitlement> Entitlements => Set<Entitlement>();

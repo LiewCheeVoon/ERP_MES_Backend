@@ -17,6 +17,10 @@ internal sealed class AppUserConfiguration : AuditableEntityConfiguration<AppUse
         builder.Property(e => e.DisplayName).IsRequired().HasMaxLength(200);
         builder.Property(e => e.PasswordHash).IsRequired().HasMaxLength(500);
         builder.Property(e => e.SecurityStamp).IsRequired().HasMaxLength(100);
+        builder.Property(e => e.ShortName).HasMaxLength(100);
+        builder.Property(e => e.ContactNumber).HasMaxLength(50);
+        builder.Property(e => e.MustChangePassword).IsRequired().HasDefaultValue(false);
+        builder.Property(e => e.ConcurrencyStamp).IsRequired().HasMaxLength(32);
         builder.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
         builder.Property(e => e.AccessFailedCount).IsRequired().HasDefaultValue(0);
 

@@ -26,6 +26,10 @@ public sealed class AuthSeeder(
     private static readonly (string ApplicationCode, string Code, string Name)[] EntitlementDefinitions =
     {
         ("erp", Entitlements.ManageEntitlements, "Manage entitlements"),
+        ("erp", Entitlements.AdminUsersManage, "Manage users"),
+        ("erp", Entitlements.AdminRolesManage, "Manage roles"),
+        ("erp", Entitlements.AdminCatalogManage, "Manage applications and entitlements"),
+        ("erp", Entitlements.AdminAuditRead, "Read the access audit trail"),
         ("erp", Entitlements.ProductsRead, "Read products"),
         ("erp", Entitlements.ProductsWrite, "Manage products"),
         ("erp", Entitlements.CustomersRead, "Read customers"),
@@ -51,6 +55,10 @@ public sealed class AuthSeeder(
             new[]
             {
                 Entitlements.ManageEntitlements,
+                Entitlements.AdminUsersManage,
+                Entitlements.AdminRolesManage,
+                Entitlements.AdminCatalogManage,
+                Entitlements.AdminAuditRead,
                 Entitlements.ProductsRead,
                 Entitlements.ProductsWrite,
                 Entitlements.CustomersRead,

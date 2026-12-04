@@ -296,6 +296,121 @@ public sealed class AuthorizationAdminServiceTests(SqlServerFixture fixture)
         Assert.Contains(roles, role => role.Name == Roles.Admin);
     }
 
+    [Fact]
+    public async Task CustomRole_CreateUpdateMembersAndDelete()
+    {
+        await using var context = Fixture.CreateContext();
+        var service = CreateService(context);
+
+        var created = await service.CreateRoleAsync(
+            new CreateRoleRequest { Name = "Helpdesk", Description = "User support." }
+        );
+
+        Assert.Equal("Helpdesk", created.Name);
+        Assert.Equal(0, created.UserCount);
+
+        var detail = await service.GetRoleAsync(created.Id);
+        Assert.Equal("Helpdesk", detail.Name);
+
+        var updated = await service.UpdateRoleAsync(
+            created.Id,
+            new UpdateRoleRequest
+            {
+                Name = "Helpdesk",
+                Description = "User and role support.",
+                ConcurrencyStamp = detail.ConcurrencyStamp,
+            }
+        );
+        Assert.Equal("User and role support.", updated.Description);
+
+        Assert.Empty(await service.GetRoleMembersAsync(created.Id));
+
+        await service.DeleteRoleAsync(created.Id);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => service.GetRoleAsync(created.Id));
+    }
+
+    [Fact]
+    public async Task BuiltInRole_CannotBeRenamedOrDeleted()
+    {
+        await using var context = Fixture.CreateContext();
+        var service = CreateService(context);
+
+        var viewerRole = await context.Roles.SingleAsync(role =>
+            role.NormalizedName == Roles.Viewer.ToUpperInvariant()
+        );
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.UpdateRoleAsync(
+                viewerRole.Id,
+                new UpdateRoleRequest { Name = "Looker" }
+            )
+        );
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.DeleteRoleAsync(viewerRole.Id));
+    }
+
+    [Fact]
+    public async Task DeleteRole_WithMembers_IsRejected()
+    {
+        await using var context = Fixture.CreateContext();
+        var service = CreateService(context);
+
+        var viewerRole = await context.Roles.SingleAsync(role =>
+            role.NormalizedName == Roles.Viewer.ToUpperInvariant()
+        );
+
+        // The Viewer role is assigned to the seeded viewer user, so it has members.
+        await Assert.ThrowsAsync<ConflictException>(() => service.DeleteRoleAsync(viewerRole.Id));
+    }
+
+    [Fact]
+    public async Task AdminEntitlements_CannotBeDisabledDeletedOrRemovedFromAdmin()
+    {
+        await using var context = Fixture.CreateContext();
+        var service = CreateService(context);
+
+        var adminRole = await context.Roles.SingleAsync(role =>
+            role.NormalizedName == Roles.Admin.ToUpperInvariant()
+        );
+
+        var usersManage = await context.Entitlements.SingleAsync(entitlement =>
+            entitlement.Code == Entitlements.AdminUsersManage
+        );
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.DeleteEntitlementAsync(usersManage.Id)
+        );
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.UpdateEntitlementAsync(
+                usersManage.Id,
+                new UpdateEntitlementRequest { Name = usersManage.Name, IsActive = false }
+            )
+        );
+
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            service.RemoveRoleEntitlementAsync(adminRole.Id, usersManage.Id)
+        );
+    }
+
+    [Fact]
+    public async Task RoleChange_RecordsAuditEntry()
+    {
+        await using var context = Fixture.CreateContext();
+        var service = CreateService(context);
+
+        await service.CreateRoleAsync(
+            new CreateRoleRequest { Name = "Auditor", Description = "Read-only audits." }
+        );
+
+        var entries = await context.AccessAuditEntries
+            .Where(entry => entry.Action == "role.created" && entry.TargetKey == "Auditor")
+            .ToListAsync();
+
+        Assert.Single(entries);
+    }
+
     private AuthorizationAdminService CreateService(ErpMesDbContext context) =>
-        new(context, TimeProvider);
+        new(context, new TestCurrentUserService(), TimeProvider);
 }

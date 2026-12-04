@@ -13,6 +13,7 @@ internal sealed class AppRoleConfiguration : AuditableEntityConfiguration<AppRol
         builder.Property(e => e.Name).IsRequired().HasMaxLength(100);
         builder.Property(e => e.NormalizedName).IsRequired().HasMaxLength(100);
         builder.Property(e => e.Description).HasMaxLength(1000);
+        builder.Property(e => e.ConcurrencyStamp).IsRequired().HasMaxLength(32);
 
         builder
             .HasIndex(e => e.NormalizedName)
