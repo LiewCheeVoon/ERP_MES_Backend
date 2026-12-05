@@ -14,5 +14,21 @@
 
     // Default coding agent.
     "build": { "model": "deepseek/deepseek-flash" },
+
+    // Code search runs on the free tier; general research keeps the cheap Flash.
+    "explore": { "model": "opencode/deepseek-v4.1-flash-free" },
+    "general": { "model": "deepseek/deepseek-flash" },
+  },
+
+  // Keep large build/test logs from flooding the context.
+  "tool_output": {
+    "max_lines": 600,
+    "max_bytes": 24000,
+  },
+
+  // Bound long sessions with a modest verbatim tail.
+  "compaction": {
+    "keep": { "tokens": 12000 },
+    "buffer": "15%",
   },
 }
