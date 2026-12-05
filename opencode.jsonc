@@ -1,0 +1,18 @@
+{
+  // Enables schema validation and autocomplete in editors.
+  "$schema": "https://opencode.ai/config.json",
+
+  // Default model for new sessions in this project.
+  "model": "deepseek/deepseek-flash",
+
+  "agents": {
+    // Hidden maintenance agent that generates session titles (free tier).
+    "title": { "model": "opencode/deepseek-v4.1-flash-free" },
+
+    // Planning agent: stronger model, read-only workflow.
+    "plan": { "model": "deepseek/deepseek-v4-pro" },
+
+    // Default coding agent.
+    "build": { "model": "deepseek/deepseek-flash" },
+  },
+}
