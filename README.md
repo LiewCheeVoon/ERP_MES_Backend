@@ -130,6 +130,38 @@ Sessions have an **absolute lifetime** (`Auth:SessionLifetimeMinutes`, default `
 
 Logout ends the current session. `POST /api/auth/logout-all` (authenticated) ends every session for the current user, which is useful for “sign out everywhere” after a lost device or suspected compromise. Because the JWT handler re-validates the session (`sid`) on every authenticated request, a revoked session rejects its access token on the next call instead of waiting for the 15-minute token to expire.
 
+### Local login and using the Bearer token in Swagger
+
+Development seeds an `admin` user only when `Seed:AdminPassword` is set. Retrieve the configured password:
+
+```powershell
+dotnet user-secrets list --project src/ErpMes.API | Select-String 'Seed:AdminPassword'
+```
+
+The user name is `admin` unless `Seed:AdminUserName` overrides it. To get an access token and call authenticated endpoints from Swagger:
+
+1. Open <http://localhost:5152/swagger>.
+2. Expand `POST /api/auth/login`, choose **Try it out**, and send:
+
+   ```json
+   { "userName": "admin", "password": "<Seed:AdminPassword>" }
+   ```
+
+3. Copy `accessToken` from the response.
+4. Click **Authorize** (top right), paste the token **without** the `Bearer ` prefix, and confirm.
+
+The access token is valid for 15 minutes; repeat the login when it expires. Swagger does not need the HttpOnly refresh cookie.
+
+From the command line:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:5152/api/auth/login `
+  -ContentType 'application/json' `
+  -Body (@{ userName = 'admin'; password = '<Seed:AdminPassword>' } | ConvertTo-Json)
+
+$login.accessToken
+```
+
 ### Authentication model (architecture decision)
 
 Authentication uses a **JWT + HttpOnly-cookie hybrid** — a deliberate, industry-recognized choice that this project intentionally keeps:
