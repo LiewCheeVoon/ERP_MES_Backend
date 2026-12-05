@@ -4,23 +4,26 @@ using ErpMes.Application.Common.Models;
 using ErpMes.Application.Erp.MasterCards;
 using ErpMes.Application.Erp.MasterCards.Models;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace ErpMes.API.Controllers.Erp;
 
-/// <summary>
-/// Master cards: customer-owned product specifications with versioned revisions, process
-/// routing, artwork, and pricing. Technical read uses <c>erp.mastercards.read</c>; write uses
-/// <c>erp.mastercards.write</c>; pricing uses <c>erp.mastercards.pricing.read</c> /
-/// <c>erp.mastercards.pricing.write</c>.
-/// </summary>
 [ApiController]
+[SwaggerTag(
+    "Master cards: customer-owned product specifications with versioned revisions, process "
+        + "routing, artwork, and pricing. Technical read uses erp.mastercards.read; write uses "
+        + "erp.mastercards.write; pricing uses erp.mastercards.pricing.read / "
+        + "erp.mastercards.pricing.write."
+)]
 public sealed class MasterCardsController(IMasterCardService service) : ControllerBase
 {
-    /// <summary>
-    /// Returns the box type and unit-of-measure lookups used by the master card editor.
-    /// </summary>
     [HttpGet("api/master-cards/lookups")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Get lookups",
+        Description = "Returns the box type and unit-of-measure lookups used by the master card "
+            + "editor."
+    )]
     [ProducesResponseType<MasterCardLookupsDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<MasterCardLookupsDto>> GetLookups(
         CancellationToken cancellationToken
@@ -29,12 +32,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.GetLookupsAsync(cancellationToken));
     }
 
-    /// <summary>
-    /// Adds a box type lookup value.
-    /// </summary>
-    /// <param name="request">The box type code and name.</param>
     [HttpPost("api/master-cards/lookups/box-types")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Add box type",
+        Description = "Adds a box type lookup value."
+    )]
     [ProducesResponseType<BoxTypeDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -48,12 +51,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Created($"/api/master-cards/lookups/box-types/{boxType.Id}", boxType);
     }
 
-    /// <summary>
-    /// Adds a unit-of-measure lookup value.
-    /// </summary>
-    /// <param name="request">The unit-of-measure code.</param>
     [HttpPost("api/master-cards/lookups/uoms")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Add unit of measure",
+        Description = "Adds a unit-of-measure lookup value."
+    )]
     [ProducesResponseType<UomDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -67,13 +70,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Created($"/api/master-cards/lookups/uoms/{uom.Id}", uom);
     }
 
-    /// <summary>
-    /// Lists a customer's master cards with paging, search, and status/sort options.
-    /// </summary>
-    /// <param name="customerId">The customer id.</param>
-    /// <param name="request">Search, active filter, sort, page, and page size.</param>
     [HttpGet("api/customers/{customerId:int}/master-cards")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "List master cards",
+        Description = "Lists a customer's master cards with paging, search, and status/sort "
+            + "options."
+    )]
     [ProducesResponseType<PagedResult<MasterCardListItemDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<MasterCardListItemDto>>> GetMasterCards(
         int customerId,
@@ -84,14 +87,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.GetMasterCardsAsync(customerId, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Creates a master card with its first revision. The master card number is immutable after
-    /// creation and globally unique.
-    /// </summary>
-    /// <param name="customerId">The customer id.</param>
-    /// <param name="request">The master card number and initial specification.</param>
     [HttpPost("api/customers/{customerId:int}/master-cards")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Create master card",
+        Description = "Creates a master card with its first revision. The master card number is "
+            + "immutable after creation and globally unique."
+    )]
     [ProducesResponseType<MasterCardDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -106,12 +108,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Created($"/api/master-cards/{card.Id}", card);
     }
 
-    /// <summary>
-    /// Returns a master card with its latest revision and revision summaries.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
     [HttpGet("api/master-cards/{id:int}")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Get master card",
+        Description = "Returns a master card with its latest revision and revision summaries."
+    )]
     [ProducesResponseType<MasterCardDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MasterCardDto>> GetMasterCard(
@@ -122,14 +124,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.GetMasterCardAsync(id, cancellationToken));
     }
 
-    /// <summary>
-    /// Updates the latest revision's specification and routing, plus the card status. Send the
-    /// latest revision's <c>concurrencyStamp</c> for optimistic concurrency.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="request">The specification, routing, status, and concurrency stamp.</param>
     [HttpPut("api/master-cards/{id:int}")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Update master card",
+        Description = "Updates the latest revision's specification and routing, plus the card "
+            + "status. Send the latest revision's concurrencyStamp for optimistic concurrency."
+    )]
     [ProducesResponseType<MasterCardDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -143,12 +144,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.UpdateMasterCardAsync(id, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Creates a new revision by copying the latest one. Only the latest revision can be edited.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
     [HttpPost("api/master-cards/{id:int}/revisions")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Create revision",
+        Description = "Creates a new revision by copying the latest one. Only the latest revision "
+            + "can be edited."
+    )]
     [ProducesResponseType<MasterCardRevisionDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -165,12 +167,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         );
     }
 
-    /// <summary>
-    /// Soft-deletes a master card.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
     [HttpDelete("api/master-cards/{id:int}")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
+    [SwaggerOperation(
+        Summary = "Delete master card",
+        Description = "Soft-deletes a master card."
+    )]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteMasterCard(
@@ -183,13 +185,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return NoContent();
     }
 
-    /// <summary>
-    /// Returns a specific revision's specification and routing.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="version">The revision version number.</param>
     [HttpGet("api/master-cards/{id:int}/revisions/{version:int}")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Get revision",
+        Description = "Returns a specific revision's specification and routing."
+    )]
     [ProducesResponseType<MasterCardRevisionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MasterCardRevisionDto>> GetRevision(
@@ -201,13 +202,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.GetRevisionAsync(id, version, cancellationToken));
     }
 
-    /// <summary>
-    /// Downloads a revision's artwork image.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="version">The revision version number.</param>
     [HttpGet("api/master-cards/{id:int}/revisions/{version:int}/artwork")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Download artwork",
+        Description = "Downloads a revision's artwork image."
+    )]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetArtwork(
@@ -221,16 +221,14 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return File(artwork.Content, artwork.ContentType, artwork.FileName);
     }
 
-    /// <summary>
-    /// Uploads artwork to the latest revision (JPEG/PNG/WebP/GIF, up to 5 MB). Uploading to an
-    /// older revision is rejected with a conflict.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="version">The revision version number.</param>
-    /// <param name="file">The artwork image file.</param>
     [HttpPut("api/master-cards/{id:int}/revisions/{version:int}/artwork")]
     [HasEntitlement(Entitlements.MasterCardsWrite)]
     [Consumes("multipart/form-data")]
+    [SwaggerOperation(
+        Summary = "Upload artwork",
+        Description = "Uploads artwork to the latest revision (JPEG/PNG/WebP/GIF, up to 5 MB). "
+            + "Uploading to an older revision is rejected with a conflict."
+    )]
     [ProducesResponseType<MasterCardRevisionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -261,19 +259,18 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(revision);
     }
 
-    /// <summary>
-    /// Downloads a PDF of the revision's specification, process flow, and artwork. Pricing is
-    /// excluded from the technical export.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="version">The revision version number.</param>
     [HttpGet("api/master-cards/{id:int}/export")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Export technical PDF",
+        Description = "Downloads a PDF of the revision's specification, process flow, and artwork. "
+            + "Pricing is excluded from the technical export."
+    )]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Export(
         int id,
-        [FromQuery] int version,
+        [FromQuery, SwaggerParameter("The revision version number.")] int version,
         CancellationToken cancellationToken
     )
     {
@@ -282,12 +279,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return File(export.Content, export.ContentType, export.FileName);
     }
 
-    /// <summary>
-    /// Returns the master card's current prices (one per package code and quantity).
-    /// </summary>
-    /// <param name="id">The master card id.</param>
     [HttpGet("api/master-cards/{id:int}/pricing")]
     [HasEntitlement(Entitlements.MasterCardsPricingRead)]
+    [SwaggerOperation(
+        Summary = "Get prices",
+        Description = "Returns the master card's current prices (one per package code and "
+            + "quantity)."
+    )]
     [ProducesResponseType<IReadOnlyList<MasterCardPriceDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<MasterCardPriceDto>>> GetPrices(
@@ -298,13 +296,13 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.GetPricesAsync(id, cancellationToken));
     }
 
-    /// <summary>
-    /// Replaces the master card's current prices, recording prior values in history.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
-    /// <param name="request">The prices to set.</param>
     [HttpPut("api/master-cards/{id:int}/pricing")]
     [HasEntitlement(Entitlements.MasterCardsPricingWrite)]
+    [SwaggerOperation(
+        Summary = "Update prices",
+        Description = "Replaces the master card's current prices, recording prior values in "
+            + "history."
+    )]
     [ProducesResponseType<IReadOnlyList<MasterCardPriceDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -318,12 +316,12 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Ok(await service.UpdatePricesAsync(id, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Returns the master card's append-only price history.
-    /// </summary>
-    /// <param name="id">The master card id.</param>
     [HttpGet("api/master-cards/{id:int}/pricing/history")]
     [HasEntitlement(Entitlements.MasterCardsPricingRead)]
+    [SwaggerOperation(
+        Summary = "Get price history",
+        Description = "Returns the master card's append-only price history."
+    )]
     [ProducesResponseType<IReadOnlyList<MasterCardPriceHistoryDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<MasterCardPriceHistoryDto>>> GetPriceHistory(

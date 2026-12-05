@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Swashbuckle.AspNetCore.Annotations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -178,10 +179,15 @@ builder.Services.AddSwaggerGen(options =>
         }
     );
 
-    // Surface the XML doc comments written on controllers, actions, and DTOs.
-    foreach (var xmlFile in Directory.GetFiles(AppContext.BaseDirectory, "ErpMes.*.xml"))
+    // Endpoint metadata comes from Swashbuckle annotations; DTO schema descriptions come from
+    // the Application assembly's XML docs.
+    options.EnableAnnotations();
+
+    var applicationXml = Path.Combine(AppContext.BaseDirectory, "ErpMes.Application.xml");
+
+    if (File.Exists(applicationXml))
     {
-        options.IncludeXmlComments(xmlFile);
+        options.IncludeXmlComments(applicationXml);
     }
 
     options.AddSecurityDefinition(

@@ -3,34 +3,35 @@ using ErpMes.Application.Authorization;
 using ErpMes.Application.Authorization.Models;
 using ErpMes.Application.Common.Models;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace ErpMes.API.Controllers.Admin;
 
-/// <summary>
-/// User administration. Create, edit, suspend, and assign roles to users, and view each
-/// user's effective access. Requires the <c>erp.admin.users.manage</c> entitlement.
-/// </summary>
 [ApiController]
 [Route("api/admin/users")]
 [HasEntitlement(Entitlements.AdminUsersManage)]
+[SwaggerTag(
+    "User administration. Create, edit, suspend, and assign roles to users, and view each user's "
+        + "effective access. Requires erp.admin.users.manage."
+)]
 public sealed class UsersController(IUserAdminService service) : ControllerBase
 {
-    /// <summary>
-    /// Lists users with paging, an optional text search, and optional status and role filters.
-    /// </summary>
-    /// <param name="search">Matches user name, display name, short name, or email.</param>
-    /// <param name="isActive">When set, returns only active or only suspended users.</param>
-    /// <param name="roleId">When set, returns only users assigned to this role.</param>
-    /// <param name="page">One-based page number.</param>
-    /// <param name="pageSize">Page size, capped at 100.</param>
     [HttpGet]
+    [SwaggerOperation(
+        Summary = "List users",
+        Description = "Lists users with paging, an optional text search, and optional status and "
+            + "role filters."
+    )]
     [ProducesResponseType<PagedResult<UserListItemDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<UserListItemDto>>> GetUsers(
-        [FromQuery] string? search,
-        [FromQuery] bool? isActive,
-        [FromQuery] int? roleId,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
+        [FromQuery, SwaggerParameter("Matches user name, display name, short name, or email.")]
+            string? search,
+        [FromQuery, SwaggerParameter("When set, returns only active or only suspended users.")]
+            bool? isActive,
+        [FromQuery, SwaggerParameter("When set, returns only users assigned to this role.")]
+            int? roleId,
+        [FromQuery, SwaggerParameter("One-based page number.")] int page = 1,
+        [FromQuery, SwaggerParameter("Page size, capped at 100.")] int pageSize = 20,
         CancellationToken cancellationToken = default
     )
     {
@@ -49,11 +50,12 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         );
     }
 
-    /// <summary>
-    /// Returns one user's profile together with their assigned roles and effective access.
-    /// </summary>
-    /// <param name="id">The user id.</param>
     [HttpGet("{id:int}")]
+    [SwaggerOperation(
+        Summary = "Get user",
+        Description = "Returns one user's profile together with their assigned roles and effective "
+            + "access."
+    )]
     [ProducesResponseType<UserDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserDetailDto>> GetUser(
@@ -64,12 +66,12 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Ok(await service.GetUserAsync(id, cancellationToken));
     }
 
-    /// <summary>
-    /// Returns the user's effective entitlements, grouped by application, with the roles that
-    /// grant each entitlement.
-    /// </summary>
-    /// <param name="id">The user id.</param>
     [HttpGet("{id:int}/effective-access")]
+    [SwaggerOperation(
+        Summary = "Get effective access",
+        Description = "Returns the user's effective entitlements, grouped by application, with the "
+            + "roles that grant each entitlement."
+    )]
     [ProducesResponseType<IReadOnlyList<EffectiveApplicationDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<EffectiveApplicationDto>>> GetEffectiveAccess(
@@ -80,12 +82,13 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Ok(await service.GetEffectiveAccessAsync(id, cancellationToken));
     }
 
-    /// <summary>
-    /// Creates a user with an administrator-set initial password and optional roles. The user
-    /// must change the password on first login (<c>mustChangePassword</c> is set to true).
-    /// </summary>
-    /// <param name="request">User name, display name, email, initial password, and roles.</param>
     [HttpPost]
+    [SwaggerOperation(
+        Summary = "Create user",
+        Description = "Creates a user with an administrator-set initial password and optional "
+            + "roles. The user must change the password on first login; mustChangePassword is set "
+            + "to true."
+    )]
     [ProducesResponseType<UserDetailDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -99,12 +102,11 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Created($"/api/admin/users/{user.Id}", user);
     }
 
-    /// <summary>
-    /// Updates a user's profile fields. The user name cannot be changed.
-    /// </summary>
-    /// <param name="id">The user id.</param>
-    /// <param name="request">Display name, short name, contact number, and email.</param>
     [HttpPut("{id:int}")]
+    [SwaggerOperation(
+        Summary = "Update user",
+        Description = "Updates a user's profile fields. The user name cannot be changed."
+    )]
     [ProducesResponseType<UserDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -118,13 +120,12 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Ok(await service.UpdateUserAsync(id, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Replaces the user's role assignments and revokes the user's active sessions so the new
-    /// permissions take effect immediately.
-    /// </summary>
-    /// <param name="id">The user id.</param>
-    /// <param name="request">The full set of role ids to assign.</param>
     [HttpPut("{id:int}/roles")]
+    [SwaggerOperation(
+        Summary = "Replace user roles",
+        Description = "Replaces the user's role assignments and revokes the user's active sessions "
+            + "so the new permissions take effect immediately."
+    )]
     [ProducesResponseType<UserDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -137,13 +138,12 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Ok(await service.ReplaceUserRolesAsync(id, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Suspends or reactivates a user. Suspending revokes the user's sessions and rejects
-    /// further logins.
-    /// </summary>
-    /// <param name="id">The user id.</param>
-    /// <param name="request">The desired active state and an optional reason.</param>
     [HttpPut("{id:int}/status")]
+    [SwaggerOperation(
+        Summary = "Suspend or reactivate user",
+        Description = "Suspends or reactivates a user. Suspending revokes the user's sessions and "
+            + "rejects further logins."
+    )]
     [ProducesResponseType<UserDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -156,17 +156,17 @@ public sealed class UsersController(IUserAdminService service) : ControllerBase
         return Ok(await service.SetUserStatusAsync(id, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Revokes every active session and refresh token for the user.
-    /// </summary>
-    /// <param name="id">The user id.</param>
-    /// <param name="reason">An optional reason recorded in the audit trail.</param>
     [HttpPost("{id:int}/revoke-sessions")]
+    [SwaggerOperation(
+        Summary = "Revoke user sessions",
+        Description = "Revokes every active session and refresh token for the user."
+    )]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RevokeSessions(
         int id,
-        [FromQuery] string? reason,
+        [FromQuery, SwaggerParameter("An optional reason recorded in the audit trail.")]
+            string? reason,
         CancellationToken cancellationToken
     )
     {

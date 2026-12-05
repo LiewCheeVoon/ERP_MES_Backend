@@ -1,41 +1,41 @@
 ---
 name: swagger-docs
-description: Document ErpMes endpoints and DTOs for Swagger/OpenAPI. Use when adding or changing a controller action or request/response DTO.
+description: Document ErpMes endpoints and DTOs for Swagger/OpenAPI using Swashbuckle annotations. Use when adding or changing a controller action or request/response DTO.
 ---
 
 # Swagger / OpenAPI documentation for ErpMes
 
-XML generation is enabled for `ErpMes.API` and `ErpMes.Application` (`GenerateDocumentationFile`), with warnings `1573` and `1591` suppressed. `Program.cs` calls `IncludeXmlComments` for every `ErpMes.*.xml` in the output directory, so doc comments flow into `/swagger`.
+Endpoint metadata uses **Swashbuckle annotations** (`Swashbuckle.AspNetCore.Annotations`), enabled by `options.EnableAnnotations()` in `Program.cs`. Controller XML comments are not used. DTO schema descriptions still come from the Application assembly's XML docs (`ErpMes.Application.xml`), included via `IncludeXmlComments`.
 
 ## Endpoint checklist
 
-- `<summary>` on every controller and action: what it does, who may call it, and the required entitlement.
-- `<param>` for every parameter, including `CancellationToken`.
-- `<response code="...">` for each documented status, paired with `[ProducesResponseType]`.
-- Document the request/response DTO, never the EF entity.
-- Use `<c>` around codes and field names so they render as code.
+- `[SwaggerTag("...")]` on the controller: what the module does and which entitlements it requires.
+- `[SwaggerOperation(Summary = "...", Description = "...")]` on every action: a short title, then behavior, rules, and side effects.
+- Keep `[ProducesResponseType]` for status codes and response schemas.
+- Use `[SwaggerParameter("...")]` for simple query parameters whose meaning is not obvious.
+- Never document the EF entity; document the request/response DTO.
+- Use plain text for codes; annotations do not render `<c>`.
 
 ```csharp
-/// <summary>
-/// Lists suppliers with paging, search, and status filters.
-/// Requires <c>erp.suppliers.read</c>.
-/// </summary>
-/// <param name="request">Filter and paging options.</param>
-/// <param name="cancellationToken">Cancellation token.</param>
-/// <response code="200">A page of suppliers.</response>
-[HasEntitlement("erp.suppliers.read")]
 [HttpGet]
-[ProducesResponseType(typeof(PagedResult<SupplierListItemDto>), StatusCodes.Status200OK)]
-public async Task<ActionResult<PagedResult<SupplierListItemDto>>> Get(
+[HasEntitlement(Entitlements.SuppliersRead)]
+[SwaggerOperation(
+    Summary = "List suppliers",
+    Description = "Lists suppliers with paging, a text search, and an optional status filter. "
+        + "Requires erp.suppliers.read."
+)]
+[ProducesResponseType<PagedResult<SupplierListItemDto>>(StatusCodes.Status200OK)]
+public async Task<ActionResult<PagedResult<SupplierListItemDto>>> GetSuppliers(
     [FromQuery] SupplierListRequest request,
     CancellationToken cancellationToken)
 ```
 
 ## DTO notes
 
-- Document classes with `<summary>` and each property with `<summary>`.
-- Positional records only expose the record-level `<summary>`/`<param>`. The generated properties carry no docs, so per-property descriptions do not appear. Convert the record to an explicit class when a field needs a schema description.
+- The Application project generates XML docs; class properties with `<summary>` become schema descriptions.
+- Positional records expose only the record-level `<param>` docs, which Swashbuckle does not map to properties. Convert the record to an explicit class if a field needs a schema description.
+- Do not add Swagger attributes to Application DTOs; keep the presentation dependency in `ErpMes.API`.
 
 ## Verify
 
-Run the API and fetch `http://localhost:5152/swagger/v1/swagger.json`; confirm `summary`, `description`, parameter docs, and schema descriptions are populated. `dotnet build` stays warning-free.
+Run the API and fetch `http://localhost:5152/swagger/v1/swagger.json`; confirm each operation has `summary` and `description`, parameters are documented, and schemas are populated. `dotnet build` stays warning-free.

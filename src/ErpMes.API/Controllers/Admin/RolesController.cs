@@ -2,23 +2,24 @@ using ErpMes.API.Authorization;
 using ErpMes.Application.Authorization;
 using ErpMes.Application.Authorization.Models;
 using Microsoft.AspNetCore.Mvc;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace ErpMes.API.Controllers.Admin;
 
-/// <summary>
-/// Role and permission management. Create and retire custom roles, manage role members, and
-/// grant or revoke entitlements on a role. Requires the <c>erp.admin.roles.manage</c>
-/// entitlement.
-/// </summary>
 [ApiController]
 [Route("api/admin/roles")]
 [HasEntitlement(Entitlements.AdminRolesManage)]
+[SwaggerTag(
+    "Role and permission management. Create and retire custom roles, manage role members, and "
+        + "grant or revoke entitlements on a role. Requires erp.admin.roles.manage."
+)]
 public sealed class RolesController(IAuthorizationAdminService service) : ControllerBase
 {
-    /// <summary>
-    /// Lists all roles with their user and entitlement counts.
-    /// </summary>
     [HttpGet]
+    [SwaggerOperation(
+        Summary = "List roles",
+        Description = "Lists all roles with their user and entitlement counts."
+    )]
     [ProducesResponseType<IReadOnlyList<RoleDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<RoleDto>>> GetRoles(
         CancellationToken cancellationToken
@@ -27,11 +28,11 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.GetRolesAsync(cancellationToken));
     }
 
-    /// <summary>
-    /// Returns a single role's details, including its concurrency stamp.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
     [HttpGet("{roleId:int}")]
+    [SwaggerOperation(
+        Summary = "Get role",
+        Description = "Returns a single role's details, including its concurrency stamp."
+    )]
     [ProducesResponseType<RoleDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RoleDetailDto>> GetRole(
@@ -42,11 +43,11 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.GetRoleAsync(roleId, cancellationToken));
     }
 
-    /// <summary>
-    /// Creates a custom role. Built-in roles cannot be created or renamed.
-    /// </summary>
-    /// <param name="request">Role name and description.</param>
     [HttpPost]
+    [SwaggerOperation(
+        Summary = "Create role",
+        Description = "Creates a custom role. Built-in roles cannot be created or renamed."
+    )]
     [ProducesResponseType<RoleDetailDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -60,12 +61,11 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Created($"/api/admin/roles/{role.Id}", role);
     }
 
-    /// <summary>
-    /// Updates a role's name and description. Built-in roles cannot be renamed.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
-    /// <param name="request">The new name, description, and concurrency stamp.</param>
     [HttpPut("{roleId:int}")]
+    [SwaggerOperation(
+        Summary = "Update role",
+        Description = "Updates a role's name and description. Built-in roles cannot be renamed."
+    )]
     [ProducesResponseType<RoleDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -79,12 +79,12 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.UpdateRoleAsync(roleId, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Retires a custom role. The role must have no remaining members, and built-in roles
-    /// cannot be deleted.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
     [HttpDelete("{roleId:int}")]
+    [SwaggerOperation(
+        Summary = "Delete role",
+        Description = "Retires a custom role. The role must have no remaining members, and "
+            + "built-in roles cannot be deleted."
+    )]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -98,11 +98,11 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return NoContent();
     }
 
-    /// <summary>
-    /// Lists the users assigned to the role.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
     [HttpGet("{roleId:int}/members")]
+    [SwaggerOperation(
+        Summary = "List role members",
+        Description = "Lists the users assigned to the role."
+    )]
     [ProducesResponseType<IReadOnlyList<RoleMemberDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyList<RoleMemberDto>>> GetRoleMembers(
@@ -113,11 +113,11 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.GetRoleMembersAsync(roleId, cancellationToken));
     }
 
-    /// <summary>
-    /// Lists the entitlements granted to the role.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
     [HttpGet("{roleId:int}/entitlements")]
+    [SwaggerOperation(
+        Summary = "Get role entitlements",
+        Description = "Lists the entitlements granted to the role."
+    )]
     [ProducesResponseType<RoleEntitlementsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RoleEntitlementsDto>> GetRoleEntitlements(
@@ -128,13 +128,12 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.GetRoleEntitlementsAsync(roleId, cancellationToken));
     }
 
-    /// <summary>
-    /// Replaces the role's entitlements with the supplied set and revokes the sessions of
-    /// every affected user.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
-    /// <param name="request">The full set of entitlement ids to grant.</param>
     [HttpPut("{roleId:int}/entitlements")]
+    [SwaggerOperation(
+        Summary = "Replace role entitlements",
+        Description = "Replaces the role's entitlements with the supplied set and revokes the "
+            + "sessions of every affected user."
+    )]
     [ProducesResponseType<RoleEntitlementsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -147,12 +146,12 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         return Ok(await service.ReplaceRoleEntitlementsAsync(roleId, request, cancellationToken));
     }
 
-    /// <summary>
-    /// Grants a single entitlement to the role and revokes the sessions of affected users.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
-    /// <param name="entitlementId">The entitlement id.</param>
     [HttpPost("{roleId:int}/entitlements/{entitlementId:int}")]
+    [SwaggerOperation(
+        Summary = "Grant entitlement",
+        Description = "Grants a single entitlement to the role and revokes the sessions of "
+            + "affected users."
+    )]
     [ProducesResponseType<RoleEntitlementsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<RoleEntitlementsDto>> AddRoleEntitlement(
@@ -166,13 +165,12 @@ public sealed class RolesController(IAuthorizationAdminService service) : Contro
         );
     }
 
-    /// <summary>
-    /// Removes a single entitlement from the role and revokes the sessions of affected users.
-    /// Administrative entitlements cannot be removed from the Admin role.
-    /// </summary>
-    /// <param name="roleId">The role id.</param>
-    /// <param name="entitlementId">The entitlement id.</param>
     [HttpDelete("{roleId:int}/entitlements/{entitlementId:int}")]
+    [SwaggerOperation(
+        Summary = "Revoke entitlement",
+        Description = "Removes a single entitlement from the role and revokes the sessions of "
+            + "affected users. Administrative entitlements cannot be removed from the Admin role."
+    )]
     [ProducesResponseType<RoleEntitlementsDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
