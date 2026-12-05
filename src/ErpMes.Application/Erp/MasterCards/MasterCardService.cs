@@ -402,6 +402,31 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
         return new UomDto(entity.Id, entity.Code);
     }
 
+    public async Task<BoxTypeDto> GetBoxTypeAsync(
+        int id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var boxType = await context
+            .BoxTypes.AsNoTracking()
+            .Where(item => item.Id == id)
+            .Select(item => new BoxTypeDto(item.Id, item.Code, item.Name))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return boxType ?? throw new NotFoundException($"Box type {id} was not found.");
+    }
+
+    public async Task<UomDto> GetUomAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var uom = await context
+            .Uoms.AsNoTracking()
+            .Where(item => item.Id == id)
+            .Select(item => new UomDto(item.Id, item.Code))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return uom ?? throw new NotFoundException($"UOM {id} was not found.");
+    }
+
     public async Task<IReadOnlyList<MasterCardPriceDto>> GetPricesAsync(
         int masterCardId,
         CancellationToken cancellationToken = default
@@ -1227,7 +1252,7 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
         var descending = request.SortDescending;
         var key = request.SortBy?.Trim().ToLowerInvariant();
 
-        return key switch
+        var ordered = key switch
         {
             "model" => descending
                 ? query.OrderByDescending(row => row.Revision.Model)
@@ -1256,6 +1281,10 @@ public sealed class MasterCardService(IErpMesDbContext context) : IMasterCardSer
                 ? query.OrderByDescending(row => row.Card.MasterCardCode)
                 : query.OrderBy(row => row.Card.MasterCardCode),
         };
+
+        // Each row is a distinct master card; the id keeps paging deterministic when the
+        // selected sort key ties.
+        return ordered.ThenBy(row => row.Card.Id);
     }
 
     private static string NormalizeCode(string? value)

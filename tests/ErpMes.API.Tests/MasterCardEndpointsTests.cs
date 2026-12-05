@@ -54,6 +54,45 @@ public sealed class MasterCardEndpointsTests(SqlServerFixture fixture) : ApiTest
     }
 
     [Fact]
+    public async Task Admin_CanReadCreatedLookupValues()
+    {
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+        await AuthenticateAsAdminAsync(client);
+
+        var boxTypeResponse = await client.PostAsJsonAsync(
+            "/api/master-cards/lookups/box-types",
+            new { code = "TSTBOX", name = "Test Box" }
+        );
+
+        Assert.Equal(HttpStatusCode.Created, boxTypeResponse.StatusCode);
+        Assert.NotNull(boxTypeResponse.Headers.Location);
+
+        var boxType = await client.GetFromJsonAsync<BoxTypeDto>(
+            boxTypeResponse.Headers.Location!.ToString()
+        );
+        Assert.NotNull(boxType);
+        Assert.Equal("TSTBOX", boxType.Code);
+
+        var uomResponse = await client.PostAsJsonAsync(
+            "/api/master-cards/lookups/uoms",
+            new { code = "TSTUOM" }
+        );
+
+        Assert.Equal(HttpStatusCode.Created, uomResponse.StatusCode);
+        Assert.NotNull(uomResponse.Headers.Location);
+
+        var uom = await client.GetFromJsonAsync<UomDto>(
+            uomResponse.Headers.Location!.ToString()
+        );
+        Assert.NotNull(uom);
+        Assert.Equal("TSTUOM", uom.Code);
+
+        var missing = await client.GetAsync("/api/master-cards/lookups/box-types/999999");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
     public async Task Admin_CanManageMasterCardLifecycle()
     {
         using var factory = CreateFactory();

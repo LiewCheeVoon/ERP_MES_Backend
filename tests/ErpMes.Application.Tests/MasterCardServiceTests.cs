@@ -413,6 +413,55 @@ public sealed class MasterCardServiceTests(SqlServerFixture fixture) : DatabaseT
     }
 
     [Fact]
+    public async Task GetMasterCards_PagesStableWhenSortKeyTies()
+    {
+        await using var context = CreateAuditedContext();
+        var customer = await AddCustomerAsync(context, "C-1001");
+        var service = new MasterCardService(context);
+
+        foreach (var code in new[] { "MST10001", "MST10002", "MST10003" })
+        {
+            await service.CreateMasterCardAsync(
+                customer.Id,
+                new CreateMasterCardRequest { MasterCardCode = code, Model = "Same Model" }
+            );
+        }
+
+        var first = await service.GetMasterCardsAsync(
+            customer.Id,
+            new MasterCardListRequest { SortBy = "model", Page = 1, PageSize = 2 }
+        );
+        var second = await service.GetMasterCardsAsync(
+            customer.Id,
+            new MasterCardListRequest { SortBy = "model", Page = 2, PageSize = 2 }
+        );
+
+        var ids = first.Items.Concat(second.Items).Select(item => item.Id).ToList();
+
+        Assert.Equal(3, ids.Count);
+        Assert.Equal(3, ids.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task LookupById_ReturnsValueAndThrowsWhenMissing()
+    {
+        await using var context = CreateAuditedContext();
+        var service = new MasterCardService(context);
+        var lookups = await service.GetLookupsAsync();
+
+        var boxType = lookups.BoxTypes[0];
+        var uom = lookups.Uoms[0];
+
+        Assert.Equal(boxType, await service.GetBoxTypeAsync(boxType.Id));
+        Assert.Equal(uom, await service.GetUomAsync(uom.Id));
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            service.GetBoxTypeAsync(int.MaxValue)
+        );
+        await Assert.ThrowsAsync<NotFoundException>(() => service.GetUomAsync(int.MaxValue));
+    }
+
+    [Fact]
     public async Task SetArtwork_RejectsNonLatestRevision()
     {
         await using var context = CreateAuditedContext();

@@ -70,6 +70,38 @@ public sealed class MasterCardsController(IMasterCardService service) : Controll
         return Created($"/api/master-cards/lookups/uoms/{uom.Id}", uom);
     }
 
+    [HttpGet("api/master-cards/lookups/box-types/{id:int}")]
+    [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Get box type",
+        Description = "Returns one box type lookup value."
+    )]
+    [ProducesResponseType<BoxTypeDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BoxTypeDto>> GetBoxType(
+        int id,
+        CancellationToken cancellationToken
+    )
+    {
+        return Ok(await service.GetBoxTypeAsync(id, cancellationToken));
+    }
+
+    [HttpGet("api/master-cards/lookups/uoms/{id:int}")]
+    [HasEntitlement(Entitlements.MasterCardsRead)]
+    [SwaggerOperation(
+        Summary = "Get unit of measure",
+        Description = "Returns one unit-of-measure lookup value."
+    )]
+    [ProducesResponseType<UomDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UomDto>> GetUom(
+        int id,
+        CancellationToken cancellationToken
+    )
+    {
+        return Ok(await service.GetUomAsync(id, cancellationToken));
+    }
+
     [HttpGet("api/customers/{customerId:int}/master-cards")]
     [HasEntitlement(Entitlements.MasterCardsRead)]
     [SwaggerOperation(

@@ -47,6 +47,10 @@ public interface IMasterCardService
 
     Task<UomDto> AddUomAsync(AddUomRequest request, CancellationToken cancellationToken = default);
 
+    Task<BoxTypeDto> GetBoxTypeAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<UomDto> GetUomAsync(int id, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<MasterCardPriceDto>> GetPricesAsync(
         int masterCardId,
         CancellationToken cancellationToken = default
