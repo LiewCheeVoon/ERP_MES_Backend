@@ -130,6 +130,27 @@ Sessions have an **absolute lifetime** (`Auth:SessionLifetimeMinutes`, default `
 
 Logout ends the current session. `POST /api/auth/logout-all` (authenticated) ends every session for the current user, which is useful for “sign out everywhere” after a lost device or suspected compromise. Because the JWT handler re-validates the session (`sid`) on every authenticated request, a revoked session rejects its access token on the next call instead of waiting for the 15-minute token to expire.
 
+### Authentication model (architecture decision)
+
+Authentication uses a **JWT + HttpOnly-cookie hybrid** — a deliberate, industry-recognized choice that this project intentionally keeps:
+
+| Credential | Transport | Used for |
+| --- | --- | --- |
+| **JWT access token** (15 min) | `Authorization: Bearer` header | Authenticates every API request |
+| **Refresh token** (opaque, hashed) | HttpOnly cookie `erpmes.refresh_token` | Only `/api/auth/refresh`; renews the access token |
+
+Why this shape:
+
+- **CSRF is a non-issue on the access path.** The browser never attaches the access token automatically; the refresh cookie is scoped to `/api/auth` and `SameSite=Lax`, so ordinary same-site requests can't carry it either.
+- **Non-browser clients stay trivial.** Swagger, mobile, and machine-to-machine consumers send the header token directly and never deal with cookies.
+- **Entitlements travel in the token.** Roles and entitlements are JWT claims, so authorization needs no per-request join — only the revocation check below touches the database.
+- **Revocation is immediate.** The JWT is *not* stateless: the `OnTokenValidated` handler re-checks the `sid` claim against `ERP_USER_SESSIONS` on every request, so logout, role/entitlement changes, suspension, and refresh-token reuse all take effect on the next call instead of at expiry.
+- **Refresh tokens are unreadable at rest** (SHA-256 hashes), rotate within the session, and reuse of a revoked token ends every session for the user.
+
+The one accepted trade-off is **XSS exposure**: the access token is visible to browser JavaScript. This is bounded by the 15-minute lifetime, immediate revocation, and a client-side contract — the React SPA must keep the access token **in memory only** and never persist it to `localStorage`/`sessionStorage`.
+
+We intentionally **remain on this hybrid** rather than moving to a BFF or a pure HttpOnly-cookie session, because the project has first-class non-browser consumers (Swagger, potential mobile/integrations) and already has the server-side revocation that a cookie session would provide. Revisit this decision only if the SPA's XSS surface becomes the dominant risk or browser clients outgrow the non-browser path.
+
 ## Authorization
 
 Users receive roles; roles receive entitlements such as `erp.products.read`. Endpoints declare requirements with:
