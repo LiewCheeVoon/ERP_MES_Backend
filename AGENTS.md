@@ -79,3 +79,9 @@ Seed:AdminPassword # optional — if empty, roles/entitlements still seed but no
 - `ErpMes.DependencyInjection.Tests` needs no database.
 - Database tests run serially in the `Database` collection and reset via Respawn between tests.
 - `ErpMes.Testing` is a shared non-test library with the SQL Server fixture, option config, and seed helpers.
+
+## 9. Git Workflow
+
+- **Never push to a remote without the user's explicit confirmation.** Commit locally when asked, then stop and ask before `git push`.
+- This covers every push form: `git push`, `git push --force`, tag pushes, and pushes run through wrappers such as `git -C <path> push`.
+- A global OpenCode permission rule resolves `git push` to `ask`, so each push needs a fresh approval. Never treat an earlier approval as standing consent for a later push.
